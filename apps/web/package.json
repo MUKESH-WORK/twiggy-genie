@@ -1,0 +1,7 @@
+{
+  "name": "@twiggy/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Genie AI web application (scaffolded in Phase 2; implemented in Phase 6)."
+}

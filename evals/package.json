@@ -1,0 +1,7 @@
+{
+  "name": "@twiggy/evals",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Reproducible M6 evaluation harness (scaffolded in Phase 2; implemented in Phase 7)."
+}

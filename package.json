@@ -1,0 +1,23 @@
+{
+  "name": "twiggy-genie",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "workspaces": [
+    "apps/web",
+    "packages/*",
+    "evals"
+  ],
+  "scripts": {
+    "typecheck": "npm run typecheck --workspace=@twiggy/shared",
+    "db:import": "tsx scripts/import-dataset.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.8.0"
+  }
+}
