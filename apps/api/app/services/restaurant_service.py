@@ -45,6 +45,29 @@ def search_restaurants(
         params["min_rating"] = min_rating
     if open_only:
         clauses.append("r.is_open = true")
+    if diet is not None:
+        norm_diet = diet.strip().lower()
+        if norm_diet == "veg":
+            clauses.append(
+                "EXISTS (SELECT 1 FROM dishes d2 WHERE d2.restaurant_id = r.id AND d2.veg_type = 'veg')"
+            )
+        elif norm_diet == "jain":
+            clauses.append(
+                "EXISTS (SELECT 1 FROM dishes d2 WHERE d2.restaurant_id = r.id AND d2.veg_type = 'veg' AND d2.jain_friendly = true)"
+            )
+        elif norm_diet == "eggetarian":
+            clauses.append(
+                "EXISTS (SELECT 1 FROM dishes d2 WHERE d2.restaurant_id = r.id AND d2.veg_type IN ('veg', 'egg'))"
+            )
+        elif norm_diet == "nonveg":
+            pass
+        else:
+            raise AppError(
+                400,
+                "VALIDATION_ERROR",
+                f'Unsupported diet filter "{diet}". Allowed: veg, jain, eggetarian, nonveg.',
+            )
+        diet = norm_diet
 
     sql = f"""
         SELECT
@@ -113,6 +136,7 @@ def search_restaurants(
             "city": target_city,
             "cuisine": cuisine,
             "query": query,
+            "diet": diet,
             "minRating": min_rating,
             "maxPrice": max_price,
             "maxEtaMins": max_eta_mins,
