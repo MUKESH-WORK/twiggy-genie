@@ -85,3 +85,63 @@ def test_aud02_invalid_order_uuid_returns_400():
         assert exc_cancel.value.code == "VALIDATION_ERROR"
     finally:
         engine.dispose()
+
+
+def test_aud03_cancel_records_exact_locked_from_status():
+    settings = get_settings()
+    engine = create_db_engine(settings)
+    try:
+        with engine.begin() as conn:
+            uid = conn.execute(
+                text(
+                    "INSERT INTO users (email, password_hash, full_name, is_eval_user) "
+                    "VALUES ('aud03@twiggy.local', '!x!', 'Audit Three', true) RETURNING id::text"
+                )
+            ).scalar_one()
+            rid = conn.execute(text("SELECT id FROM restaurants ORDER BY id ASC LIMIT 1")).scalar_one()
+            cid = conn.execute(
+                text("INSERT INTO carts (user_id, restaurant_id) VALUES (CAST(:uid AS uuid), :rid) RETURNING id::text"),
+                {"uid": uid, "rid": rid},
+            ).scalar_one()
+            conf_id = conn.execute(
+                text(
+                    "INSERT INTO order_confirmations ("
+                    "  token_hash, user_id, cart_id, cart_version, restaurant_id,"
+                    "  subtotal, delivery_fee, taxes, total_amount, applicable_budget,"
+                    "  budget_overage_amount, exceeds_profile_budget,"
+                    "  requires_budget_override_ack, requires_high_value_ack,"
+                    "  snapshot_json, expires_at, used_at"
+                    ") VALUES ("
+                    "  repeat('a', 64), CAST(:uid AS uuid), CAST(:cid AS uuid), 1, :rid,"
+                    "  100, 30, 5, 135, 500, 0, false, false, false, '{}'::jsonb, now() + interval '5 min', now()"
+                    ") RETURNING id::text"
+                ),
+                {"uid": uid, "cid": cid, "rid": rid},
+            ).scalar_one()
+            oid = conn.execute(
+                text(
+                    "INSERT INTO orders (order_number, user_id, restaurant_id, confirmation_record_id, status, "
+                    "subtotal, delivery_fee, taxes, total_amount, estimated_eta_mins) "
+                    "VALUES ('TWG-AUD03-1', CAST(:uid AS uuid), :rid, CAST(:conf_id AS uuid), 'ACCEPTED', "
+                    "100, 30, 5, 135, 30) RETURNING id::text"
+                ),
+                {"uid": uid, "rid": rid, "conf_id": conf_id},
+            ).scalar_one()
+            # Intentionally insert a stale/wrong event so reading order_status_events would lie.
+            conn.execute(
+                text(
+                    "INSERT INTO order_status_events (order_id, from_status, to_status, reason) "
+                    "VALUES (CAST(:oid AS uuid), NULL, 'PLACED', 'seed')"
+                ),
+                {"oid": oid},
+            )
+
+        cancelled = cancel_order(engine, uid, oid, "user_cancelled", settings.sim_stage_ms_tuple)
+        assert cancelled["status"] == "CANCELLED"
+        cancel_ev = cancelled["timeline"][-1]
+        assert cancel_ev["toStatus"] == "CANCELLED"
+        assert cancel_ev["fromStatus"] == "ACCEPTED"
+    finally:
+        with engine.begin() as conn:
+            conn.execute(text("DELETE FROM users WHERE email = 'aud03@twiggy.local'"))
+        engine.dispose()
