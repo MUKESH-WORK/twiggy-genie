@@ -8,7 +8,8 @@ from typing import Literal
 from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-REPO_ROOT = Path(__file__).resolve().parents[4]
+_RESOLVED_PARENTS = Path(__file__).resolve().parents
+REPO_ROOT = _RESOLVED_PARENTS[4] if len(_RESOLVED_PARENTS) > 4 else _RESOLVED_PARENTS[2]
 ENV_FILE = REPO_ROOT / ".env"
 
 
