@@ -205,3 +205,22 @@ def test_aud05_list_orders_respects_bounded_limit():
         with engine.begin() as conn:
             conn.execute(text("DELETE FROM users WHERE email = 'aud05@twiggy.local'"))
         engine.dispose()
+
+
+def test_aud08_simulator_loop_logs_tick_exception(caplog, monkeypatch):
+    import asyncio
+    import logging
+
+    import app.simulator.order_simulator as sim
+
+    stop_event = asyncio.Event()
+
+    def _boom(_engine, _stage_ms):
+        stop_event.set()
+        raise RuntimeError("simulated db blip")
+
+    monkeypatch.setattr(sim, "run_simulator_tick", _boom)
+    with caplog.at_level(logging.ERROR, logger="twiggy.simulator"):
+        asyncio.run(sim.simulator_loop(None, 200, (1000, 1000, 1000, 1000), stop_event))  # type: ignore[arg-type]
+
+    assert any("Order simulator tick failed" in rec.message for rec in caplog.records)
