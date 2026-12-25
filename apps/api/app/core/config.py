@@ -79,15 +79,30 @@ class Settings(BaseSettings):
     mcp_resource_uri: str | None = Field(default=None, alias="MCP_RESOURCE_URI")
     mcp_allowed_hosts: str | None = Field(default=None, alias="MCP_ALLOWED_HOSTS")
 
-    # Future AI provider boundaries (optional; no keys required yet)
-    ai_provider: Literal["none", "gemini", "cloudflare", "ollama"] = Field(
+    # AI provider boundaries (supports Bedrock primary + automatic Gemini/Cloudflare/Groq fallback)
+    ai_provider: Literal["none", "bedrock", "gemini", "cloudflare", "groq", "ollama"] = Field(
         default="none", alias="AI_PROVIDER"
     )
+    ai_fallback_providers: str = Field(
+        default="gemini,cloudflare,groq", alias="AI_FALLBACK_PROVIDERS"
+    )
+    aws_region: str = Field(default="ap-south-1", alias="AWS_REGION")
+    aws_access_key_id: str | None = Field(default=None, alias="AWS_ACCESS_KEY_ID")
+    aws_secret_access_key: str | None = Field(default=None, alias="AWS_SECRET_ACCESS_KEY")
+    aws_session_token: str | None = Field(default=None, alias="AWS_SESSION_TOKEN")
+    bedrock_model_id: str = Field(
+        default="global.anthropic.claude-haiku-5-5", alias="BEDROCK_MODEL_ID"
+    )
+    bedrock_use_iam_role: bool = Field(default=False, alias="BEDROCK_USE_IAM_ROLE")
     gemini_api_key: str | None = Field(default=None, alias="GEMINI_API_KEY")
     gemini_model: str = Field(default="gemini-3.5-flash-lite", alias="GEMINI_MODEL")
     cloudflare_account_id: str | None = Field(default=None, alias="CLOUDFLARE_ACCOUNT_ID")
     cloudflare_api_token: str | None = Field(default=None, alias="CLOUDFLARE_API_TOKEN")
-    cloudflare_ai_model: str | None = Field(default=None, alias="CLOUDFLARE_AI_MODEL")
+    cloudflare_ai_model: str = Field(
+        default="@cf/meta/llama-3.3-70b-instruct-fp8-fast", alias="CLOUDFLARE_AI_MODEL"
+    )
+    groq_api_key: str | None = Field(default=None, alias="GROQ_API_KEY")
+    groq_model: str = Field(default="openai/gpt-oss-120b", alias="GROQ_MODEL")
     ollama_base_url: str = Field(default="http://127.0.0.1:11434", alias="OLLAMA_BASE_URL")
     ollama_model: str | None = Field(default=None, alias="OLLAMA_MODEL")
     llm_price_in_per_1m: float = Field(default=0.30, alias="LLM_PRICE_IN_PER_1M")
