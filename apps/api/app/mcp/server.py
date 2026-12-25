@@ -68,6 +68,19 @@ class TwiggyTokenVerifier(TokenVerifier):
         )
 
 
+def _build_allowed_hosts(expected_resource: str, extra_hosts: str | None) -> list[str]:
+    allowed_hosts = ["127.0.0.1:*", "localhost:*", "[::1]:*"]
+    resource_netloc = urlsplit(normalize_resource_url(expected_resource)).netloc.strip()
+    if resource_netloc and resource_netloc not in allowed_hosts:
+        allowed_hosts.append(resource_netloc)
+    if extra_hosts:
+        for h in extra_hosts.split(","):
+            cleaned = h.strip()
+            if cleaned and cleaned not in allowed_hosts:
+                allowed_hosts.append(cleaned)
+    return allowed_hosts
+
+
 def build_mcp_server(
     *,
     get_ctx: Callable[[], McpContext],
@@ -103,9 +116,7 @@ def build_mcp_server(
         module.register(mcp, get_ctx)
 
     # Explicit host/origin allowlist for local dev and cloud reverse-proxies.
-    allowed_hosts = ["127.0.0.1:*", "localhost:*", "[::1]:*"]
-    if settings.mcp_allowed_hosts:
-        allowed_hosts.extend(h.strip() for h in settings.mcp_allowed_hosts.split(",") if h.strip())
+    allowed_hosts = _build_allowed_hosts(norm_resource, settings.mcp_allowed_hosts)
 
     allowed_origins = ["http://127.0.0.1:*", "http://localhost:*", "http://[::1]:*"]
     allowed_origins.extend(settings.cors_origin_list)

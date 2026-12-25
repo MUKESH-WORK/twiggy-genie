@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
@@ -451,7 +452,8 @@ def place_order_atomic(
     return get_order_by_id(engine, user.user_id, order_id, sim_stage_ms)
 
 
-def list_orders(engine: Engine, user_id: str) -> list[dict[str, Any]]:
+def list_orders(engine: Engine, user_id: str, limit: int = 100) -> list[dict[str, Any]]:
+    bounded_limit = max(1, min(int(limit), 200))
     with engine.connect() as conn:
         rows = conn.execute(
             text(
@@ -465,9 +467,10 @@ def list_orders(engine: Engine, user_id: str) -> list[dict[str, Any]]:
                 JOIN restaurants r ON r.id = o.restaurant_id
                 WHERE o.user_id = CAST(:uid AS uuid)
                 ORDER BY o.placed_at DESC
+                LIMIT :limit
                 """
             ),
-            {"uid": user_id},
+            {"uid": user_id, "limit": bounded_limit},
         ).mappings().all()
 
     return [
@@ -495,12 +498,20 @@ def list_orders(engine: Engine, user_id: str) -> list[dict[str, Any]]:
     ]
 
 
+def _validate_order_uuid(order_id: str) -> str:
+    try:
+        return str(uuid.UUID(order_id))
+    except ValueError as exc:
+        raise AppError(400, "VALIDATION_ERROR", "Invalid orderId format.") from exc
+
+
 def get_order_by_id(
     engine: Engine,
     user_id: str,
     order_id: str,
     sim_stage_ms: tuple[int, int, int, int],
 ) -> dict[str, Any]:
+    order_id = _validate_order_uuid(order_id)
     with engine.connect() as conn:
         exists = conn.execute(
             text(
@@ -602,8 +613,29 @@ def cancel_order(
     reason: str | None,
     sim_stage_ms: tuple[int, int, int, int],
 ) -> dict[str, Any]:
+    order_id = _validate_order_uuid(order_id)
     with engine.begin() as conn:
-        upd = conn.execute(
+        current_status = conn.execute(
+            text(
+                """
+                SELECT status FROM orders
+                WHERE id = CAST(:oid AS uuid) AND user_id = CAST(:uid AS uuid)
+                FOR UPDATE
+                """
+            ),
+            {"oid": order_id, "uid": user_id},
+        ).scalar_one_or_none()
+
+        if current_status is None:
+            raise AppError(404, "NOT_FOUND", "Order not found.")
+        if current_status not in ("PLACED", "ACCEPTED"):
+            raise AppError(
+                409,
+                "INVALID_ORDER_TRANSITION",
+                f'Order in state "{current_status}" can no longer be cancelled.',
+            )
+
+        conn.execute(
             text(
                 """
                 UPDATE orders
@@ -613,38 +645,11 @@ def cancel_order(
                     updated_at = now()
                 WHERE id = CAST(:oid AS uuid)
                   AND user_id = CAST(:uid AS uuid)
-                  AND status IN ('PLACED', 'ACCEPTED')
-                RETURNING status
+                  AND status = :expected_status
                 """
             ),
-            {"oid": order_id, "uid": user_id},
-        ).mappings().first()
-
-        if upd is None:
-            existing = conn.execute(
-                text(
-                    "SELECT status FROM orders WHERE id = CAST(:oid AS uuid) AND user_id = CAST(:uid AS uuid)"
-                ),
-                {"oid": order_id, "uid": user_id},
-            ).scalar_one_or_none()
-            if existing is None:
-                raise AppError(404, "NOT_FOUND", "Order not found.")
-            raise AppError(
-                409,
-                "INVALID_ORDER_TRANSITION",
-                f'Order in state "{existing}" can no longer be cancelled.',
-            )
-
-        prev_status = conn.execute(
-            text(
-                """
-                SELECT to_status FROM order_status_events
-                WHERE order_id = CAST(:oid AS uuid)
-                ORDER BY created_at DESC, id DESC LIMIT 1
-                """
-            ),
-            {"oid": order_id},
-        ).scalar_one_or_none()
+            {"oid": order_id, "uid": user_id, "expected_status": current_status},
+        )
 
         conn.execute(
             text(
@@ -655,7 +660,7 @@ def cancel_order(
             ),
             {
                 "oid": order_id,
-                "from_status": prev_status,
+                "from_status": current_status,
                 "reason": reason or "user_cancelled",
             },
         )

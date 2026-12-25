@@ -1,10 +1,13 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import Engine, text
 from sqlalchemy.engine import Connection
+
+logger = logging.getLogger("twiggy.simulator")
 
 NEXT_ORDER_STATUS: dict[str, str] = {
     "PLACED": "ACCEPTED",
@@ -140,7 +143,7 @@ async def simulator_loop(
         try:
             await asyncio.to_thread(run_simulator_tick, engine, stage_ms)
         except Exception:
-            pass
+            logger.exception("Order simulator tick failed")
         try:
             await asyncio.wait_for(stop_event.wait(), timeout=interval_sec)
         except asyncio.TimeoutError:
