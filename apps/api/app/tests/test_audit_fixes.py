@@ -9,6 +9,7 @@ from app.core.config import get_settings
 from app.core.database import create_db_engine
 from app.core.errors import AppError
 from app.core.security import AuthenticatedUser
+from app.mcp.server import _build_allowed_hosts
 from app.services.order_service import cancel_order, get_order_by_id
 from app.services.restaurant_service import search_restaurants
 
@@ -145,3 +146,11 @@ def test_aud03_cancel_records_exact_locked_from_status():
         with engine.begin() as conn:
             conn.execute(text("DELETE FROM users WHERE email = 'aud03@twiggy.local'"))
         engine.dispose()
+
+
+def test_aud04_mcp_allowed_hosts_includes_configured_resource_host():
+    hosts = _build_allowed_hosts("https://twiggy-api.onrender.com/mcp", "custom.example.com")
+    assert "twiggy-api.onrender.com" in hosts
+    assert "custom.example.com" in hosts
+    assert "localhost:*" in hosts
+    assert "127.0.0.1:*" in hosts
