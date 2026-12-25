@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
@@ -495,12 +496,20 @@ def list_orders(engine: Engine, user_id: str) -> list[dict[str, Any]]:
     ]
 
 
+def _validate_order_uuid(order_id: str) -> str:
+    try:
+        return str(uuid.UUID(order_id))
+    except ValueError as exc:
+        raise AppError(400, "VALIDATION_ERROR", "Invalid orderId format.") from exc
+
+
 def get_order_by_id(
     engine: Engine,
     user_id: str,
     order_id: str,
     sim_stage_ms: tuple[int, int, int, int],
 ) -> dict[str, Any]:
+    order_id = _validate_order_uuid(order_id)
     with engine.connect() as conn:
         exists = conn.execute(
             text(
@@ -602,6 +611,7 @@ def cancel_order(
     reason: str | None,
     sim_stage_ms: tuple[int, int, int, int],
 ) -> dict[str, Any]:
+    order_id = _validate_order_uuid(order_id)
     with engine.begin() as conn:
         upd = conn.execute(
             text(

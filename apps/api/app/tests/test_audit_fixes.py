@@ -9,6 +9,7 @@ from app.core.config import get_settings
 from app.core.database import create_db_engine
 from app.core.errors import AppError
 from app.core.security import AuthenticatedUser
+from app.services.order_service import cancel_order, get_order_by_id
 from app.services.restaurant_service import search_restaurants
 
 
@@ -64,5 +65,23 @@ def test_aud01_search_restaurants_applies_diet_filter():
                 tz_name=settings.timezone,
             )
         assert exc_info.value.status == 400
+    finally:
+        engine.dispose()
+
+
+def test_aud02_invalid_order_uuid_returns_400():
+    settings = get_settings()
+    engine = create_db_engine(settings)
+    uid = "00000000-0000-0000-0000-000000000001"
+    try:
+        with pytest.raises(AppError) as exc_get:
+            get_order_by_id(engine, uid, "not-a-uuid", settings.sim_stage_ms_tuple)
+        assert exc_get.value.status == 400
+        assert exc_get.value.code == "VALIDATION_ERROR"
+
+        with pytest.raises(AppError) as exc_cancel:
+            cancel_order(engine, uid, "not-a-uuid", "oops", settings.sim_stage_ms_tuple)
+        assert exc_cancel.value.status == 400
+        assert exc_cancel.value.code == "VALIDATION_ERROR"
     finally:
         engine.dispose()
