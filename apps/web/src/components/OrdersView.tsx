@@ -28,10 +28,7 @@ export function OrdersView({ initialOrderId }: Props) {
       const res = await api.listOrders();
       setOrders(res.orders);
       const targetId = initialOrderId ?? res.orders[0]?.id;
-      if (targetId) {
-        const d = await api.getOrder(targetId);
-        setActive(d);
-      }
+      if (targetId) setActive(await api.getOrder(targetId));
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not load orders.');
     } finally {
@@ -43,7 +40,6 @@ export function OrdersView({ initialOrderId }: Props) {
     void loadList();
   }, [initialOrderId]);
 
-  // Live SSE updates for the active non-terminal order.
   useEffect(() => {
     if (!active || active.status === 'DELIVERED' || active.status === 'CANCELLED') return;
     const ctrl = new AbortController();
@@ -85,44 +81,44 @@ export function OrdersView({ initialOrderId }: Props) {
   const stepIndex = active ? STEPS.findIndex((s) => s.key === active.status) : -1;
 
   return (
-    <div className="flex-1 grid lg:grid-cols-[320px_minmax(0,1fr)] h-full min-w-0 bg-cream overflow-hidden">
-      <div className="border-r border-line flex flex-col overflow-hidden bg-sand/40">
-        <div className="px-5 py-4 border-b border-line">
-          <h1 className="font-display text-2xl font-semibold tracking-tight">Orders</h1>
-          <p className="text-xs text-muted">Live status synced over SSE</p>
+    <div className="flex-1 grid lg:grid-cols-[300px_minmax(0,1fr)] h-full min-w-0 theme-surface overflow-hidden">
+      <div className="border-r theme-sidebar flex flex-col overflow-hidden">
+        <div className="px-5 py-4 border-b theme-border shrink-0">
+          <h1 className="font-display text-2xl font-bold tracking-tight">Orders</h1>
+          <p className="text-xs theme-text-muted">Live order updates</p>
         </div>
         <div className="flex-1 overflow-y-auto p-3 space-y-2">
           {loading ? (
-            <div className="p-3 text-xs text-muted">Loading orders…</div>
+            <div className="p-3 text-xs theme-text-muted">Loading orders…</div>
           ) : orders.length === 0 ? (
-            <div className="p-3 text-xs text-muted">No orders yet. Place one with Genie!</div>
+            <div className="p-3 text-xs theme-text-muted">No orders yet. Ask Genie to get started!</div>
           ) : (
             orders.map((o) => (
               <button
                 key={o.id}
                 onClick={() => handleSelect(o.id)}
-                className={`w-full text-left rounded-xl p-3 border transition ${
-                  active?.id === o.id
-                    ? 'bg-white border-saffron shadow-soft'
-                    : 'bg-white/60 border-line hover:bg-white'
+                className={`w-full text-left rounded-sm p-3 border transition ${
+                  active?.id === o.id ? 'theme-nav-active' : 'theme-card hover:opacity-90'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-mono font-semibold">{o.orderNumber}</span>
+                  <span className="text-xs font-mono font-bold">{o.orderNumber}</span>
                   <span
-                    className={`text-[10px] font-mono px-2 py-0.5 rounded-full ${
+                    className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-sm ${
                       o.status === 'CANCELLED'
-                        ? 'bg-saffron-soft text-saffron'
+                        ? 'theme-danger'
                         : o.status === 'DELIVERED'
-                          ? 'bg-sage-soft text-sage'
-                          : 'bg-amberwarm-soft text-amberwarm'
+                          ? 'theme-pill-safe'
+                          : 'theme-pill-saffron'
                     }`}
                   >
                     {o.status}
                   </span>
                 </div>
-                <div className="text-sm font-medium mt-1 truncate">{o.restaurantName}</div>
-                <div className="text-xs text-muted tabular mt-0.5">₹{o.totalAmount.toFixed(2)}</div>
+                <div className="text-sm font-semibold mt-1 truncate">{o.restaurantName}</div>
+                <div className="text-xs theme-text-muted tabular mt-0.5">
+                  ₹{o.totalAmount.toFixed(2)}
+                </div>
               </button>
             ))
           )}
@@ -130,27 +126,23 @@ export function OrdersView({ initialOrderId }: Props) {
       </div>
 
       <div className="p-6 lg:p-8 overflow-y-auto">
-        {error && (
-          <div className="mb-4 rounded-xl bg-saffron-soft border border-saffron/25 px-3.5 py-2.5 text-xs text-saffron">
-            {error}
-          </div>
-        )}
+        {error && <div className="mb-4 rounded-sm theme-danger px-3.5 py-2.5 text-xs">{error}</div>}
         {!active ? (
-          <div className="h-full flex flex-col items-center justify-center text-muted text-sm gap-2">
-            <PackageCheck className="w-8 h-8 text-muted/60" />
+          <div className="h-full flex flex-col items-center justify-center theme-text-muted text-sm gap-2">
+            <PackageCheck className="w-8 h-8 opacity-60" />
             <span>Select an order to track it live.</span>
           </div>
         ) : (
-          <div className="max-w-2xl space-y-6 animate-in">
+          <div className="max-w-2xl space-y-5 animate-in">
             <div className="flex items-start justify-between gap-4 flex-wrap">
               <div>
-                <div className="text-xs font-mono text-muted">{active.orderNumber}</div>
-                <h2 className="font-display text-3xl font-semibold tracking-tight mt-0.5">
+                <div className="text-xs font-mono theme-text-muted">{active.orderNumber}</div>
+                <h2 className="font-display text-3xl font-bold tracking-tight mt-0.5">
                   {active.restaurantName}
                 </h2>
-                <div className="flex items-center gap-3 text-xs text-muted mt-1 tabular">
+                <div className="flex items-center gap-3 text-xs theme-text-muted mt-1 tabular">
                   <span className="inline-flex items-center gap-1">
-                    <Clock className="w-3.5 h-3.5" /> ETA {active.estimatedEtaMins} mins
+                    <Clock className="w-3.5 h-3.5 text-brand" /> ETA {active.estimatedEtaMins} mins
                   </span>
                   <span>Total ₹{active.totalAmount.toFixed(2)}</span>
                 </div>
@@ -159,22 +151,21 @@ export function OrdersView({ initialOrderId }: Props) {
                 <button
                   disabled={cancelling}
                   onClick={handleCancel}
-                  className="rounded-xl border border-saffron/30 bg-saffron-soft text-saffron hover:bg-saffron hover:text-white px-4 py-2 text-xs font-semibold transition disabled:opacity-50"
+                  className="rounded-sm theme-danger px-4 py-2 text-xs font-semibold transition disabled:opacity-50"
                 >
-                  {cancelling ? 'Cancelling…' : 'Cancel Order'}
+                  {cancelling ? 'Cancelling…' : 'Cancel order'}
                 </button>
               )}
             </div>
 
-            {/* Live Lifecycle Stepper */}
-            <div className="bg-white border border-line rounded-2xl p-5 shadow-soft">
+            <div className="theme-card border rounded-sm p-5">
               {active.status === 'CANCELLED' ? (
-                <div className="flex items-center gap-3 text-saffron">
+                <div className="flex items-center gap-3" style={{ color: 'var(--destructive)' }}>
                   <XCircle className="w-6 h-6 shrink-0" />
                   <div>
-                    <div className="font-semibold text-sm">Order Cancelled</div>
-                    <div className="text-xs text-muted">
-                      This order was cancelled before preparation started.
+                    <div className="font-semibold text-sm">Order cancelled</div>
+                    <div className="text-xs theme-text-muted">
+                      Cancelled before preparation began.
                     </div>
                   </div>
                 </div>
@@ -185,9 +176,11 @@ export function OrdersView({ initialOrderId }: Props) {
                     return (
                       <div key={s.key} className="flex flex-col items-center text-center gap-2">
                         <div
-                          className={`w-9 h-9 rounded-full grid place-items-center transition ${
-                            done ? 'bg-sage text-white' : 'bg-sand text-muted'
-                          }`}
+                          className="w-9 h-9 rounded-full grid place-items-center transition"
+                          style={{
+                            backgroundColor: done ? 'var(--primary)' : 'var(--secondary)',
+                            color: done ? 'var(--primary-foreground)' : 'var(--muted-foreground)',
+                          }}
                         >
                           {s.key === 'OUT_FOR_DELIVERY' ? (
                             <Truck className="w-4 h-4" />
@@ -195,7 +188,11 @@ export function OrdersView({ initialOrderId }: Props) {
                             <CheckCircle2 className="w-4 h-4" />
                           )}
                         </div>
-                        <span className={`text-[11px] font-medium ${done ? 'text-ink' : 'text-muted'}`}>
+                        <span
+                          className={`text-[11px] font-semibold ${
+                            done ? '' : 'theme-text-muted'
+                          }`}
+                        >
                           {s.label}
                         </span>
                       </div>
@@ -205,55 +202,36 @@ export function OrdersView({ initialOrderId }: Props) {
               )}
             </div>
 
-            {/* Items */}
-            <div className="bg-white border border-line rounded-2xl p-5 shadow-soft space-y-3">
-              <div className="text-xs font-semibold uppercase tracking-wider text-muted">
-                Order Items
+            <div className="theme-card border rounded-sm p-5 space-y-3">
+              <div className="text-xs font-bold uppercase tracking-wider theme-text-muted">
+                Items
               </div>
               {active.items.map((item) => (
                 <div key={item.dishId} className="flex justify-between text-sm tabular">
                   <span>
                     {item.quantity}× {item.dishName}
                   </span>
-                  <span className="font-medium">₹{item.lineTotal.toFixed(2)}</span>
+                  <span className="font-semibold">₹{item.lineTotal.toFixed(2)}</span>
                 </div>
               ))}
-              <div className="border-t border-line pt-3 space-y-1 text-xs tabular text-muted">
+              <div className="border-t theme-border pt-3 space-y-1 text-xs tabular theme-text-muted">
                 <div className="flex justify-between">
                   <span>Subtotal</span>
                   <span>₹{active.subtotal.toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span>Delivery fee</span>
+                  <span>Delivery</span>
                   <span>₹{active.deliveryFee.toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between">
                   <span>GST</span>
                   <span>₹{active.taxes.toFixed(2)}</span>
                 </div>
-                <div className="flex justify-between text-sm font-semibold text-ink pt-1">
-                  <span>Total paid</span>
-                  <span>₹{active.totalAmount.toFixed(2)}</span>
+                <div className="flex justify-between text-sm font-bold pt-1">
+                  <span style={{ color: 'var(--foreground)' }}>Total</span>
+                  <span className="text-brand">₹{active.totalAmount.toFixed(2)}</span>
                 </div>
               </div>
-            </div>
-
-            {/* Timeline */}
-            <div className="bg-white border border-line rounded-2xl p-5 shadow-soft space-y-2.5">
-              <div className="text-xs font-semibold uppercase tracking-wider text-muted">
-                Audit Timeline
-              </div>
-              {active.timeline.map((ev, i) => (
-                <div key={i} className="flex items-center justify-between text-xs font-mono">
-                  <span>
-                    {ev.fromStatus ? `${ev.fromStatus} → ` : ''}
-                    <strong>{ev.toStatus}</strong>
-                  </span>
-                  <span className="text-muted">
-                    {new Date(ev.createdAt).toLocaleTimeString()}
-                  </span>
-                </div>
-              ))}
             </div>
           </div>
         )}

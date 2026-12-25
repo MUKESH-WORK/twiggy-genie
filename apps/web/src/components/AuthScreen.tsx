@@ -135,7 +135,7 @@ export function AuthScreen({
   };
 
   const inputClass =
-    'w-full theme-input px-3 py-2 text-sm outline-none transition rounded-sm';
+    'w-full theme-input px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/30 transition rounded-sm';
 
   return (
     <div className="h-screen overflow-hidden theme-bg flex flex-col relative transition-colors duration-200">

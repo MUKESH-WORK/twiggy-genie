@@ -95,6 +95,7 @@ export default function App() {
     setSessions([]);
     setMessages([]);
     setActiveSessionId(null);
+    setUnauthView('landing');
   };
 
   const loadSession = async (sessionId: string) => {
@@ -203,7 +204,7 @@ export default function App() {
 
   if (booting) {
     return (
-      <div className="h-screen bg-cream grid place-items-center text-sm text-muted">
+      <div className="h-screen theme-bg grid place-items-center text-sm theme-text-muted">
         Loading Twiggy Genie…
       </div>
     );
@@ -231,82 +232,93 @@ export default function App() {
   }
 
   const cartCount = cart?.items.reduce((sum, i) => sum + i.quantity, 0) ?? 0;
+  const displayName = authData.user.isEvalUser
+    ? 'Guest'
+    : authData.user.fullName.split(' ')[0];
 
   return (
-    <div className="h-screen bg-cream grid grid-cols-[248px_minmax(0,1fr)] lg:grid-cols-[248px_minmax(0,1fr)_340px] overflow-hidden">
+    <div className="h-screen theme-bg grid grid-cols-[256px_minmax(0,1fr)] lg:grid-cols-[256px_minmax(0,1fr)_352px] overflow-hidden transition-colors duration-200">
       {/* Left Navigation Rail */}
-      <aside className="bg-sand border-r border-line p-4 flex flex-col gap-5 min-w-0">
-        <div className="flex items-center justify-between gap-2 px-1">
-          <div className="flex items-center gap-2 min-w-0">
-            <BrandLogo size={32} />
+      <aside className="theme-sidebar border-r p-4 flex flex-col gap-5 min-w-0">
+        {/* Brand + Theme Toggle */}
+        <div className="flex items-center justify-between gap-2 px-1 pt-0.5">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <BrandLogo size={36} />
             <div className="min-w-0">
-              <div className="font-display text-lg font-semibold leading-none tracking-tight">
+              <div className="font-display text-lg font-bold leading-none tracking-tight truncate">
                 Twiggy Genie
               </div>
-              <div className="text-[10.5px] font-mono text-muted mt-0.5">MCP · 8 tools live</div>
+              <div className="text-[11px] theme-text-muted mt-1">{authData.profile.city}</div>
             </div>
           </div>
           <button
             type="button"
             onClick={() => setDark((d) => !d)}
-            title={dark ? 'Switch to Saffron Light' : 'Switch to Saffron Dark'}
+            title={dark ? 'Switch to light mode' : 'Switch to dark mode'}
             aria-label="Toggle color theme"
-            className="p-1.5 rounded-lg border border-line hover:bg-white text-muted hover:text-ink transition shrink-0"
+            className="p-1.5 theme-btn-ghost transition rounded-sm shrink-0"
           >
             {dark ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
           </button>
         </div>
 
+        {/* New Chat Action */}
+        <button
+          type="button"
+          onClick={startNewChat}
+          className="w-full flex items-center justify-center gap-2 btn-saffron py-2 px-3 text-sm font-semibold rounded-sm transition"
+        >
+          <Plus className="w-4 h-4" />
+          New chat
+        </button>
+
+        {/* Primary Nav */}
         <nav className="space-y-1">
           {[
-            { id: 'chat' as Tab, label: 'Genie Chat', icon: MessageSquare, pill: 'LIVE' },
+            { id: 'chat' as Tab, label: 'Genie Chat', icon: MessageSquare, pill: 'Live' },
             { id: 'discover' as Tab, label: 'Discover', icon: Compass, pill: '120' },
-            { id: 'orders' as Tab, label: 'Orders', icon: PackageCheck, pill: 'SSE' },
-            { id: 'profile' as Tab, label: 'Profile', icon: User, pill: authData.profile.diet },
+            { id: 'orders' as Tab, label: 'Orders', icon: PackageCheck, pill: 'Track' },
+            { id: 'profile' as Tab, label: 'Preferences', icon: User, pill: authData.profile.diet },
           ].map(({ id, label, icon: Icon, pill }) => (
             <button
               key={id}
               onClick={() => setTab(id)}
-              className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm transition ${
-                tab === id
-                  ? 'bg-white border border-line text-saffron font-semibold shadow-sm'
-                  : 'text-ink hover:bg-white/50 font-medium border border-transparent'
+              className={`w-full flex items-center justify-between px-3 py-2 rounded-sm text-sm transition ${
+                tab === id ? 'theme-nav-active' : 'theme-nav-idle font-medium'
               }`}
             >
               <span className="inline-flex items-center gap-2.5">
                 <Icon className="w-4 h-4" />
                 {label}
               </span>
-              <span className="text-[10px] font-mono text-muted uppercase">{pill}</span>
+              <span
+                className={`text-[10.5px] font-mono ${
+                  tab === id ? 'text-brand' : 'theme-text-muted'
+                }`}
+              >
+                {pill}
+              </span>
             </button>
           ))}
         </nav>
 
+        {/* Recent Chats */}
         <div className="flex-1 flex flex-col min-h-0">
-          <div className="flex items-center justify-between px-1 mb-2">
-            <span className="text-[10.5px] font-semibold uppercase tracking-wider text-muted">
-              Recent Chats
-            </span>
-            <button
-              onClick={startNewChat}
-              title="New chat"
-              className="p-1 rounded-lg hover:bg-white text-muted hover:text-saffron transition"
-            >
-              <Plus className="w-3.5 h-3.5" />
-            </button>
+          <div className="text-[10.5px] font-semibold uppercase tracking-wider theme-text-muted px-1 mb-2">
+            Recent chats
           </div>
-          <div className="flex-1 overflow-y-auto space-y-1 pr-1">
+          <div className="flex-1 overflow-y-auto space-y-1 pr-0.5">
             {sessions.length === 0 ? (
-              <div className="text-xs text-muted px-2 py-1">No chats yet</div>
+              <div className="text-xs theme-text-muted px-2 py-1.5">Start a chat with Genie</div>
             ) : (
               sessions.map((s) => (
                 <button
                   key={s.id}
                   onClick={() => loadSession(s.id)}
-                  className={`w-full text-left px-2.5 py-2 rounded-lg text-xs truncate transition ${
+                  className={`w-full text-left px-2.5 py-2 rounded-sm text-xs truncate transition ${
                     tab === 'chat' && activeSessionId === s.id
-                      ? 'bg-saffron-soft text-saffron font-medium'
-                      : 'text-ink hover:bg-white/60'
+                      ? 'theme-nav-active'
+                      : 'theme-nav-idle'
                   }`}
                 >
                   {s.title}
@@ -316,46 +328,48 @@ export default function App() {
           </div>
         </div>
 
-        {/* Active Safety Profile Card */}
-        <div className="rounded-xl bg-white border border-line p-3 space-y-2 shadow-sm">
+        {/* Active Taste & Safety Card */}
+        <div className="border theme-card p-3 space-y-2.5 rounded-sm">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold">Safety Profile</span>
+            <span className="text-xs font-semibold">Your preferences</span>
             <button
               onClick={() => setTab('profile')}
-              className="text-[11px] font-semibold text-saffron hover:underline"
+              className="text-[11px] font-semibold text-brand hover:underline"
             >
               Edit
             </button>
           </div>
-          <div className="flex flex-wrap gap-1">
-            <span className="text-[10.5px] px-2 py-0.5 rounded-full bg-saffron-soft text-saffron font-medium">
+          <div className="flex flex-wrap gap-1.5">
+            <span className="text-[11px] px-2 py-0.5 rounded-sm theme-pill-saffron font-medium">
               {authData.profile.city}
             </span>
-            <span className="text-[10.5px] px-2 py-0.5 rounded-full bg-sage-soft text-sage font-medium">
+            <span className="text-[11px] px-2 py-0.5 rounded-sm theme-pill-safe font-medium capitalize">
               {authData.profile.diet}
             </span>
             {authData.profile.allergens.map((a) => (
               <span
                 key={a}
-                className="text-[10.5px] px-2 py-0.5 rounded-full bg-sage-soft text-sage font-medium"
+                className="text-[11px] px-2 py-0.5 rounded-sm theme-pill-safe font-medium"
               >
-                no {a.replace('_', ' ')}
+                No {a.replace('_', ' ')}
               </span>
             ))}
-            <span className="text-[10.5px] font-mono px-2 py-0.5 rounded-full bg-sand text-ink tabular">
+            <span className="text-[11px] font-mono px-2 py-0.5 rounded-sm theme-pill-muted tabular">
               ₹{authData.profile.budget}
             </span>
           </div>
           <button
             onClick={handleLogout}
-            className="w-full pt-1.5 border-t border-line flex items-center justify-center gap-1.5 text-[11px] text-muted hover:text-saffron transition"
+            className="w-full pt-2 border-t theme-border flex items-center justify-center gap-1.5 text-[11.5px] theme-text-muted hover:text-brand transition"
           >
-            <LogOut className="w-3 h-3" /> Sign out ({cartCount > 0 ? `${cartCount} in cart` : authData.user.fullName.split(' ')[0]})
+            <LogOut className="w-3.5 h-3.5" />
+            Sign out ({displayName}
+            {cartCount > 0 ? ` · ${cartCount} in cart` : ''})
           </button>
         </div>
       </aside>
 
-      {/* Center Pane */}
+      {/* Center Workspace */}
       <div className="min-w-0 h-full overflow-hidden flex flex-col">
         {tab === 'chat' && (
           <ChatView
@@ -382,12 +396,13 @@ export default function App() {
         )}
       </div>
 
-      {/* Right Pinned Cart & Two-Stage Preview Gate (desktop lg+) */}
+      {/* Right Pinned Cart & Approval Gate */}
       <div className="hidden lg:block h-full overflow-hidden">
         <CartPanel
           cart={cart}
           onCartChange={setCart}
           onOrderPlaced={handleOrderPlaced}
+          onBrowse={() => setTab('discover')}
         />
       </div>
     </div>

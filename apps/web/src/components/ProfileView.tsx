@@ -36,47 +36,42 @@ export function ProfileView({ data, onUpdated }: Props) {
         deliveryAddress: address.trim() || null,
       });
       onUpdated(next);
-      const inv = next.invalidatedConfirmations ?? 0;
-      setMessage(
-        inv > 0
-          ? `Profile saved. ${inv} pending checkout preview(s) invalidated for safety.`
-          : 'Profile saved.',
-      );
+      setMessage('Preferences saved.');
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Failed to save profile.');
+      setError(err instanceof ApiError ? err.message : 'Failed to save preferences.');
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <div className="flex-1 overflow-y-auto bg-cream p-6 lg:p-10">
+    <div className="flex-1 overflow-y-auto theme-surface p-6 lg:p-10">
       <form
         onSubmit={handleSave}
-        className="max-w-xl bg-white border border-line rounded-2xl shadow-soft p-6 sm:p-8 space-y-5 animate-in"
+        className="max-w-xl theme-card border rounded-sm p-6 sm:p-8 space-y-5 animate-in"
       >
         <div>
-          <h1 className="font-display text-2xl font-semibold tracking-tight">Safety Profile</h1>
-          <p className="text-xs text-muted mt-1">
-            Changing city, diet, allergens, or budget automatically invalidates any pending order
-            confirmation token.
+          <h1 className="font-display text-2xl font-bold tracking-tight">Preferences</h1>
+          <p className="text-xs theme-text-muted mt-1">
+            Genie uses these rules automatically on every search and order.
           </p>
         </div>
 
-        <div className="flex items-center gap-2 rounded-xl bg-sage-soft border border-sage/20 px-3.5 py-2.5 text-xs text-sage">
+        <div className="flex items-center gap-2 rounded-sm theme-pill-safe px-3.5 py-2.5 text-xs">
           <ShieldCheck className="w-4 h-4 shrink-0" />
           <span>
-            Signed in as <strong>{data.user.fullName}</strong> ({data.user.email})
+            Signed in as{' '}
+            <strong>{data.user.isEvalUser ? 'Guest' : data.user.fullName}</strong>
           </span>
         </div>
 
         <div className="grid sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-medium text-muted mb-1">City</label>
+            <label className="block text-xs font-medium theme-text-muted mb-1">City</label>
             <select
               value={city}
               onChange={(e) => setCity(e.target.value)}
-              className="w-full rounded-xl border border-line bg-cream/60 px-3 py-2.5 text-sm outline-none focus:border-saffron focus-visible:ring-2 focus-visible:ring-saffron/30"
+              className="w-full theme-input rounded-sm px-3 py-2.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
             >
               {CITIES.map((c) => (
                 <option key={c} value={c}>
@@ -86,11 +81,11 @@ export function ProfileView({ data, onUpdated }: Props) {
             </select>
           </div>
           <div>
-            <label className="block text-xs font-medium text-muted mb-1">Diet</label>
+            <label className="block text-xs font-medium theme-text-muted mb-1">Diet</label>
             <select
               value={diet}
               onChange={(e) => setDiet(e.target.value as Diet)}
-              className="w-full rounded-xl border border-line bg-cream/60 px-3 py-2.5 text-sm outline-none focus:border-saffron focus-visible:ring-2 focus-visible:ring-saffron/30"
+              className="w-full theme-input rounded-sm px-3 py-2.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
             >
               <option value="veg">Vegetarian</option>
               <option value="jain">Jain</option>
@@ -101,20 +96,22 @@ export function ProfileView({ data, onUpdated }: Props) {
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-muted mb-1">Default budget (₹)</label>
+          <label className="block text-xs font-medium theme-text-muted mb-1">
+            Default budget (₹)
+          </label>
           <input
             type="number"
             min={1}
             max={1000000}
             value={budget}
             onChange={(e) => setBudget(e.target.value)}
-            className="w-full rounded-xl border border-line bg-cream/60 px-3.5 py-2.5 text-sm tabular outline-none focus:border-saffron focus-visible:ring-2 focus-visible:ring-saffron/30"
+            className="w-full theme-input rounded-sm px-3.5 py-2.5 text-sm tabular outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
           />
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-muted mb-1.5">
-            Restricted allergens (fail-closed)
+          <label className="block text-xs font-medium theme-text-muted mb-1.5">
+            Allergies to avoid
           </label>
           <div className="flex flex-wrap gap-2">
             {TRACKED_ALLERGENS.map((a) => {
@@ -124,10 +121,8 @@ export function ProfileView({ data, onUpdated }: Props) {
                   key={a}
                   type="button"
                   onClick={() => toggleAllergen(a)}
-                  className={`px-3 py-1.5 rounded-full text-xs font-medium border transition ${
-                    active
-                      ? 'bg-sage-soft border-sage/30 text-sage'
-                      : 'bg-cream border-line text-muted hover:text-ink'
+                  className={`px-3 py-1.5 rounded-sm text-xs font-medium transition ${
+                    active ? 'theme-chip-active' : 'theme-chip'
                   }`}
                 >
                   {a.replace('_', ' ')}
@@ -138,32 +133,30 @@ export function ProfileView({ data, onUpdated }: Props) {
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-muted mb-1">Delivery address</label>
+          <label className="block text-xs font-medium theme-text-muted mb-1">
+            Delivery address
+          </label>
           <input
             value={address}
             onChange={(e) => setAddress(e.target.value)}
             placeholder="Apartment, street, landmark"
-            className="w-full rounded-xl border border-line bg-cream/60 px-3.5 py-2.5 text-sm outline-none focus:border-saffron focus-visible:ring-2 focus-visible:ring-saffron/30"
+            className="w-full theme-input rounded-sm px-3.5 py-2.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
           />
         </div>
 
         {message && (
-          <div className="rounded-xl bg-sage-soft border border-sage/20 px-3.5 py-2.5 text-xs text-sage">
-            {message}
+          <div className="rounded-sm theme-pill-safe px-3.5 py-2.5 text-xs font-medium">
+            ✓ {message}
           </div>
         )}
-        {error && (
-          <div className="rounded-xl bg-saffron-soft border border-saffron/25 px-3.5 py-2.5 text-xs text-saffron">
-            {error}
-          </div>
-        )}
+        {error && <div className="rounded-sm theme-danger px-3.5 py-2.5 text-xs">{error}</div>}
 
         <button
           type="submit"
           disabled={saving}
-          className="rounded-xl bg-saffron hover:bg-saffron-dark text-white font-semibold px-5 py-2.5 text-sm transition disabled:opacity-60"
+          className="rounded-sm btn-saffron font-semibold px-5 py-2.5 text-sm transition disabled:opacity-60"
         >
-          {saving ? 'Saving…' : 'Save safety profile'}
+          {saving ? 'Saving…' : 'Save preferences'}
         </button>
       </form>
     </div>
