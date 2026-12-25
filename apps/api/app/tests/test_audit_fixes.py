@@ -10,7 +10,7 @@ from app.core.database import create_db_engine
 from app.core.errors import AppError
 from app.core.security import AuthenticatedUser
 from app.mcp.server import _build_allowed_hosts
-from app.services.order_service import cancel_order, get_order_by_id
+from app.services.order_service import cancel_order, get_order_by_id, list_orders
 from app.services.restaurant_service import search_restaurants
 
 
@@ -154,3 +154,54 @@ def test_aud04_mcp_allowed_hosts_includes_configured_resource_host():
     assert "custom.example.com" in hosts
     assert "localhost:*" in hosts
     assert "127.0.0.1:*" in hosts
+
+
+def test_aud05_list_orders_respects_bounded_limit():
+    settings = get_settings()
+    engine = create_db_engine(settings)
+    try:
+        with engine.begin() as conn:
+            uid = conn.execute(
+                text(
+                    "INSERT INTO users (email, password_hash, full_name, is_eval_user) "
+                    "VALUES ('aud05@twiggy.local', '!x!', 'Audit Five', true) RETURNING id::text"
+                )
+            ).scalar_one()
+            rid = conn.execute(text("SELECT id FROM restaurants ORDER BY id ASC LIMIT 1")).scalar_one()
+            cid = conn.execute(
+                text("INSERT INTO carts (user_id, restaurant_id) VALUES (CAST(:uid AS uuid), :rid) RETURNING id::text"),
+                {"uid": uid, "rid": rid},
+            ).scalar_one()
+            for idx in range(3):
+                conf_id = conn.execute(
+                    text(
+                        "INSERT INTO order_confirmations ("
+                        "  token_hash, user_id, cart_id, cart_version, restaurant_id,"
+                        "  subtotal, delivery_fee, taxes, total_amount, applicable_budget,"
+                        "  budget_overage_amount, exceeds_profile_budget,"
+                        "  requires_budget_override_ack, requires_high_value_ack,"
+                        "  snapshot_json, expires_at, used_at"
+                        ") VALUES ("
+                        "  :th, CAST(:uid AS uuid), CAST(:cid AS uuid), 1, :rid,"
+                        "  100, 30, 5, 135, 500, 0, false, false, false, '{}'::jsonb, now() + interval '5 min', now()"
+                        ") RETURNING id::text"
+                    ),
+                    {"th": f"{idx}" * 64, "uid": uid, "cid": cid, "rid": rid},
+                ).scalar_one()
+                conn.execute(
+                    text(
+                        "INSERT INTO orders (order_number, user_id, restaurant_id, confirmation_record_id, status, "
+                        "subtotal, delivery_fee, taxes, total_amount, estimated_eta_mins) "
+                        "VALUES (:onum, CAST(:uid AS uuid), :rid, CAST(:conf_id AS uuid), 'PLACED', "
+                        "100, 30, 5, 135, 30)"
+                    ),
+                    {"onum": f"TWG-AUD05-{idx}", "uid": uid, "rid": rid, "conf_id": conf_id},
+                )
+
+        assert len(list_orders(engine, uid, limit=2)) == 2
+        assert len(list_orders(engine, uid, limit=0)) == 1
+        assert len(list_orders(engine, uid, limit=999)) == 3
+    finally:
+        with engine.begin() as conn:
+            conn.execute(text("DELETE FROM users WHERE email = 'aud05@twiggy.local'"))
+        engine.dispose()

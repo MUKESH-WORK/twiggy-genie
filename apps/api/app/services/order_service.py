@@ -452,7 +452,8 @@ def place_order_atomic(
     return get_order_by_id(engine, user.user_id, order_id, sim_stage_ms)
 
 
-def list_orders(engine: Engine, user_id: str) -> list[dict[str, Any]]:
+def list_orders(engine: Engine, user_id: str, limit: int = 100) -> list[dict[str, Any]]:
+    bounded_limit = max(1, min(int(limit), 200))
     with engine.connect() as conn:
         rows = conn.execute(
             text(
@@ -466,9 +467,10 @@ def list_orders(engine: Engine, user_id: str) -> list[dict[str, Any]]:
                 JOIN restaurants r ON r.id = o.restaurant_id
                 WHERE o.user_id = CAST(:uid AS uuid)
                 ORDER BY o.placed_at DESC
+                LIMIT :limit
                 """
             ),
-            {"uid": user_id},
+            {"uid": user_id, "limit": bounded_limit},
         ).mappings().all()
 
     return [
