@@ -1,4 +1,14 @@
-# Evaluation Harness (`evals/`)
+# M6 Evaluation Suite (`evals/`)
 
-Workspace placeholder created during Phase 2 Task 1 (Monorepo Foundation).
-End-to-end M6 evaluation runner (using `intents.json`) is scheduled for Phase 7 (`P7`).
+Runs real end-to-end evaluations against **FastAPI + Streamable HTTP `/mcp` + PostgreSQL + Gemini**, verifying **actual PostgreSQL state** (not just LLM text).
+
+## Run
+
+```powershell
+Set-Location D:\Twiggy
+apps\api\.venv\Scripts\python.exe evals\run_eval.py --official-limit 26
+```
+
+Exports:
+- `evals/results/latest.json` (full per-case trace, DB counts, violations, latency, cost)
+- `evals/results/latest.md` (summary tables ready for `README.md`)
