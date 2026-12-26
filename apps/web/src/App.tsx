@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Compass, LogOut, MessageSquare, Moon, PackageCheck, Plus, Sun, User } from 'lucide-react';
 import { api, getStoredToken, setStoredToken, streamGenieChat } from './api';
 import { AuthScreen } from './components/AuthScreen';
@@ -33,7 +33,10 @@ export default function App() {
   const [streaming, setStreaming] = useState(false);
   const [liveTools, setLiveTools] = useState<ToolTraceEntry[]>([]);
   const [chatError, setChatError] = useState<string | null>(null);
+  const [lastPrompt, setLastPrompt] = useState<string | null>(null);
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
+  const chatAbortRef = useRef<AbortController | null>(null);
+  const chatTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [dark, setDark] = useState<boolean>(() => {
     try {
       return localStorage.getItem('twiggy_theme') === 'dark';
@@ -118,7 +121,37 @@ export default function App() {
     setChatError(null);
   };
 
+  const cancelActiveChat = () => {
+    if (chatTimeoutRef.current) {
+      clearTimeout(chatTimeoutRef.current);
+      chatTimeoutRef.current = null;
+    }
+    if (chatAbortRef.current) {
+      chatAbortRef.current.abort();
+      chatAbortRef.current = null;
+    }
+    setStreaming(false);
+    setLiveTools([]);
+    setChatError('Request cancelled. You can retry or send a new message.');
+  };
+
   const handleSendChat = async (text: string) => {
+    if (chatAbortRef.current) {
+      chatAbortRef.current.abort();
+    }
+    if (chatTimeoutRef.current) {
+      clearTimeout(chatTimeoutRef.current);
+    }
+
+    const ctrl = new AbortController();
+    chatAbortRef.current = ctrl;
+    let timedOut = false;
+    chatTimeoutRef.current = setTimeout(() => {
+      timedOut = true;
+      ctrl.abort();
+    }, 45000);
+
+    setLastPrompt(text);
     setChatError(null);
     setStreaming(true);
     setLiveTools([]);
@@ -134,6 +167,7 @@ export default function App() {
     let sid = activeSessionId;
     const collectedTools: ToolTraceEntry[] = [];
     let replyText = '';
+    let streamError: string | null = null;
     let doneMeta: {
       model?: string;
       estimatedCostUsd?: number;
@@ -166,9 +200,11 @@ export default function App() {
             doneMeta = meta;
           },
           onError: (msg) => {
+            streamError = msg;
             setChatError(msg);
           },
         },
+        ctrl.signal,
       );
 
       if (replyText) {
@@ -186,12 +222,27 @@ export default function App() {
             createdAt: new Date().toISOString(),
           },
         ]);
+      } else if (!streamError && !ctrl.signal.aborted) {
+        setChatError('Genie returned an empty response. Please retry.');
       }
       if (sid) setActiveSessionId(sid);
       await refreshWorkspace();
     } catch (err) {
-      setChatError(err instanceof Error ? err.message : 'Unable to reach Genie.');
+      if (timedOut) {
+        setChatError('Genie took too long to respond (timed out after 45s). Please retry.');
+      } else if (err instanceof DOMException && err.name === 'AbortError') {
+        // cancelled by user; message set by cancelActiveChat
+      } else {
+        setChatError(err instanceof Error ? err.message : 'Unable to reach Genie.');
+      }
     } finally {
+      if (chatTimeoutRef.current) {
+        clearTimeout(chatTimeoutRef.current);
+        chatTimeoutRef.current = null;
+      }
+      if (chatAbortRef.current === ctrl) {
+        chatAbortRef.current = null;
+      }
       setStreaming(false);
       setLiveTools([]);
     }
@@ -276,7 +327,7 @@ export default function App() {
         <nav className="space-y-1">
           {[
             { id: 'chat' as Tab, label: 'Genie Chat', icon: MessageSquare, pill: 'Live' },
-            { id: 'discover' as Tab, label: 'Discover', icon: Compass, pill: '120' },
+            { id: 'discover' as Tab, label: 'Discover', icon: Compass, pill: '120 total' },
             { id: 'orders' as Tab, label: 'Orders', icon: PackageCheck, pill: 'Track' },
             { id: 'profile' as Tab, label: 'Preferences', icon: User, pill: authData.profile.diet },
           ].map(({ id, label, icon: Icon, pill }) => (
@@ -358,6 +409,11 @@ export default function App() {
               ₹{authData.profile.budget}
             </span>
           </div>
+          <p className="text-[11px] theme-text-muted leading-snug">
+            {authData.user.isEvalUser
+              ? 'Guest session: preferences and cart stay in this browser session only.'
+              : 'Account session: saved across visits.'}
+          </p>
           <button
             onClick={handleLogout}
             className="w-full pt-2 border-t theme-border flex items-center justify-center gap-1.5 text-[11.5px] theme-text-muted hover:text-brand transition"
@@ -378,7 +434,11 @@ export default function App() {
             streaming={streaming}
             liveTools={liveTools}
             onSend={handleSendChat}
+            onCancel={cancelActiveChat}
+            onRetry={lastPrompt ? () => void handleSendChat(lastPrompt) : undefined}
+            onDismissError={() => setChatError(null)}
             error={chatError}
+            isGuest={authData.user.isEvalUser}
           />
         )}
         {tab === 'discover' && (

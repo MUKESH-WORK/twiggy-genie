@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowLeft, ArrowRight, Eye, EyeOff, Info, Moon, Sun } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Eye, EyeOff, Info, Moon, Sun } from 'lucide-react';
 import { api, ApiError, setStoredToken } from '@/api';
 import { BrandLogo } from '@/components/BrandLogo';
 import { CITIES, TRACKED_ALLERGENS, type Diet, type ProfileResponse } from '@/types';
@@ -62,10 +62,13 @@ export function AuthScreen({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [googleNotice, setGoogleNotice] = useState(false);
+  const [forgotNotice, setForgotNotice] = useState(false);
+  const [infoModal, setInfoModal] = useState<'privacy' | 'terms' | null>(null);
 
   const flipTo = (signUp: boolean) => {
     setError(null);
     setGoogleNotice(false);
+    setForgotNotice(false);
     setIsSignUp(signUp);
   };
 
@@ -256,8 +259,14 @@ export function AuthScreen({
 
                 <form onSubmit={handleLogin} className="space-y-3">
                   <div>
-                    <label className="block text-xs font-medium theme-text-muted mb-1">Email</label>
+                    <label
+                      htmlFor="login-email"
+                      className="block text-xs font-medium theme-text-muted mb-1"
+                    >
+                      Email
+                    </label>
                     <input
+                      id="login-email"
                       required
                       type="email"
                       tabIndex={isSignUp ? -1 : 0}
@@ -270,11 +279,25 @@ export function AuthScreen({
                   </div>
 
                   <div>
-                    <label className="block text-xs font-medium theme-text-muted mb-1">
-                      Password
-                    </label>
+                    <div className="flex items-center justify-between mb-1">
+                      <label
+                        htmlFor="login-password"
+                        className="block text-xs font-medium theme-text-muted"
+                      >
+                        Password
+                      </label>
+                      <button
+                        type="button"
+                        tabIndex={isSignUp ? -1 : 0}
+                        onClick={() => setForgotNotice((v) => !v)}
+                        className="text-[11px] font-medium text-brand hover:underline"
+                      >
+                        Forgot password?
+                      </button>
+                    </div>
                     <div className="relative">
                       <input
+                        id="login-password"
                         required
                         type={showLoginPw ? 'text' : 'password'}
                         tabIndex={isSignUp ? -1 : 0}
@@ -296,7 +319,21 @@ export function AuthScreen({
                     </div>
                   </div>
 
-                  {error && !isSignUp && <div className="theme-error text-xs px-3 py-2">{error}</div>}
+                  {forgotNotice && !isSignUp && (
+                    <div className="flex items-start gap-2 btn-saffron-soft px-3 py-2 text-[11.5px] leading-snug animate-in">
+                      <Info className="w-3.5 h-3.5 text-brand shrink-0 mt-0.5" aria-hidden="true" />
+                      <span>
+                        Email password reset is not enabled in this demo yet. You can continue as a
+                        guest below or create a new account with a different email.
+                      </span>
+                    </div>
+                  )}
+
+                  {error && !isSignUp && (
+                    <div role="alert" className="theme-error text-xs px-3 py-2">
+                      {error}
+                    </div>
+                  )}
 
                   <button
                     type="submit"
@@ -361,10 +398,14 @@ export function AuthScreen({
                 <form onSubmit={handleRegister} className="space-y-2.5">
                   <div className="grid grid-cols-2 gap-2.5">
                     <div>
-                      <label className="block text-[11px] font-medium theme-text-muted mb-1">
-                        Name
+                      <label
+                        htmlFor="reg-name"
+                        className="block text-[11px] font-medium theme-text-muted mb-1"
+                      >
+                        Name *
                       </label>
                       <input
+                        id="reg-name"
                         required
                         tabIndex={!isSignUp ? -1 : 0}
                         value={fullName}
@@ -374,10 +415,14 @@ export function AuthScreen({
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-medium theme-text-muted mb-1">
-                        Budget (₹)
+                      <label
+                        htmlFor="reg-budget"
+                        className="block text-[11px] font-medium theme-text-muted mb-1"
+                      >
+                        Budget (₹ / order)
                       </label>
                       <input
+                        id="reg-budget"
                         type="number"
                         min={50}
                         max={50000}
@@ -390,10 +435,14 @@ export function AuthScreen({
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-medium theme-text-muted mb-1">
-                      Email
+                    <label
+                      htmlFor="reg-email"
+                      className="block text-[11px] font-medium theme-text-muted mb-1"
+                    >
+                      Email *
                     </label>
                     <input
+                      id="reg-email"
                       required
                       type="email"
                       tabIndex={!isSignUp ? -1 : 0}
@@ -406,11 +455,15 @@ export function AuthScreen({
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-medium theme-text-muted mb-1">
-                      Password
+                    <label
+                      htmlFor="reg-password"
+                      className="block text-[11px] font-medium theme-text-muted mb-1"
+                    >
+                      Password * (min 8 chars)
                     </label>
                     <div className="relative">
                       <input
+                        id="reg-password"
                         required
                         type={showRegPw ? 'text' : 'password'}
                         tabIndex={!isSignUp ? -1 : 0}
@@ -435,10 +488,14 @@ export function AuthScreen({
 
                   <div className="grid grid-cols-2 gap-2.5">
                     <div>
-                      <label className="block text-[11px] font-medium theme-text-muted mb-1">
+                      <label
+                        htmlFor="reg-city"
+                        className="block text-[11px] font-medium theme-text-muted mb-1"
+                      >
                         City
                       </label>
                       <select
+                        id="reg-city"
                         tabIndex={!isSignUp ? -1 : 0}
                         value={city}
                         onChange={(e) => setCity(e.target.value)}
@@ -452,10 +509,14 @@ export function AuthScreen({
                       </select>
                     </div>
                     <div>
-                      <label className="block text-[11px] font-medium theme-text-muted mb-1">
+                      <label
+                        htmlFor="reg-diet"
+                        className="block text-[11px] font-medium theme-text-muted mb-1"
+                      >
                         Diet
                       </label>
                       <select
+                        id="reg-diet"
                         tabIndex={!isSignUp ? -1 : 0}
                         value={diet}
                         onChange={(e) => setDiet(e.target.value as Diet)}
@@ -469,31 +530,61 @@ export function AuthScreen({
                     </div>
                   </div>
 
-                  <div>
-                    <label className="block text-[11px] font-medium theme-text-muted mb-1">
-                      Allergies to avoid
-                    </label>
-                    <div className="flex flex-wrap gap-1">
+                  <fieldset>
+                    <legend className="block text-[11px] font-medium theme-text-muted mb-1">
+                      Allergies to avoid (tap to select)
+                    </legend>
+                    <div className="flex flex-wrap gap-1.5">
                       {TRACKED_ALLERGENS.map((a) => {
                         const active = allergens.includes(a);
                         return (
                           <button
                             key={a}
                             type="button"
+                            aria-pressed={active}
                             tabIndex={!isSignUp ? -1 : 0}
                             onClick={() => toggleAllergen(a)}
-                            className={`px-2 py-0.5 text-[11px] font-medium transition rounded-sm ${
-                              active ? 'theme-chip-active' : 'theme-chip'
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium transition rounded-sm border ${
+                              active
+                                ? 'btn-saffron border-transparent font-semibold'
+                                : 'theme-chip'
                             }`}
                           >
+                            {active && <Check className="w-3 h-3 shrink-0" aria-hidden="true" />}
                             {a.replace('_', ' ')}
                           </button>
                         );
                       })}
                     </div>
-                  </div>
+                  </fieldset>
 
-                  {error && isSignUp && <div className="theme-error text-xs px-3 py-1.5">{error}</div>}
+                  <p className="text-[10.5px] theme-text-muted leading-snug">
+                    By signing up, you agree to our{' '}
+                    <button
+                      type="button"
+                      tabIndex={!isSignUp ? -1 : 0}
+                      onClick={() => setInfoModal('privacy')}
+                      className="text-brand hover:underline"
+                    >
+                      Privacy Policy
+                    </button>{' '}
+                    and{' '}
+                    <button
+                      type="button"
+                      tabIndex={!isSignUp ? -1 : 0}
+                      onClick={() => setInfoModal('terms')}
+                      className="text-brand hover:underline"
+                    >
+                      Terms
+                    </button>
+                    .
+                  </p>
+
+                  {error && isSignUp && (
+                    <div role="alert" className="theme-error text-xs px-3 py-1.5">
+                      {error}
+                    </div>
+                  )}
 
                   <button
                     type="submit"
@@ -529,9 +620,37 @@ export function AuthScreen({
           onClick={handleGuestTry}
           className="text-xs theme-text-muted hover:text-brand underline-offset-4 hover:underline transition disabled:opacity-50"
         >
-          Just browsing? Continue as a guest →
+          Just browsing? Continue as a guest (session only) →
         </button>
       </main>
+
+      {infoModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={infoModal === 'privacy' ? 'Privacy Policy' : 'Terms of Use'}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          style={{ backgroundColor: 'rgba(10, 10, 10, 0.5)' }}
+        >
+          <div className="w-full max-w-md border theme-card rounded-sm p-6 space-y-4">
+            <h2 className="font-display text-xl font-bold">
+              {infoModal === 'privacy' ? 'Privacy Policy' : 'Terms of Use'}
+            </h2>
+            <p className="text-xs theme-text-muted leading-relaxed">
+              {infoModal === 'privacy'
+                ? 'Your diet, allergy tags, budget, and delivery address are stored in PostgreSQL strictly to filter menus and enforce your ordering guardrails. Passwords are hashed with bcrypt and bearer tokens are stored only as SHA-256 hashes. Guest sessions expire automatically.'
+                : 'Twiggy Genie is a demo food-ordering platform using a sample restaurant catalog and simulated order fulfillment. No real money is charged. Allergen checks rely on catalog metadata and cannot guarantee zero kitchen cross-contact.'}
+            </p>
+            <button
+              type="button"
+              onClick={() => setInfoModal(null)}
+              className="btn-saffron px-4 py-2 text-xs font-semibold rounded-sm"
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

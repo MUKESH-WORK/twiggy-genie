@@ -165,7 +165,8 @@ export function CartPanel({ cart, onCartChange, onOrderPlaced, onBrowse }: Props
             <div className="space-y-1">
               <div className="text-sm font-semibold">Your cart is empty</div>
               <p className="text-xs theme-text-muted leading-relaxed">
-                Ask Genie for safe picks or explore local restaurants in Discover.
+                Once you add dishes, you&apos;ll see your subtotal, delivery fee, GST, and remaining
+                budget here — nothing is ordered until you review and confirm.
               </p>
             </div>
             {onBrowse && (
@@ -254,6 +255,24 @@ export function CartPanel({ cart, onCartChange, onOrderPlaced, onBrowse }: Props
                 <span>Total</span>
                 <span className="text-brand">₹{cart.totalAmount.toFixed(2)}</span>
               </div>
+              {cart.budgetStatus && (
+                <div className="flex justify-between text-[11px] pt-1 theme-text-muted">
+                  <span>
+                    {cart.budgetStatus.exceedsBudget ? 'Over budget by' : 'Budget remaining'}
+                  </span>
+                  <span
+                    className="font-semibold"
+                    style={{
+                      color: cart.budgetStatus.exceedsBudget ? 'var(--destructive)' : 'var(--safe)',
+                    }}
+                  >
+                    ₹
+                    {cart.budgetStatus.exceedsBudget
+                      ? cart.budgetStatus.overageAmount.toFixed(2)
+                      : Math.max(0, cart.budgetStatus.applicableBudget - cart.totalAmount).toFixed(2)}
+                  </span>
+                </div>
+              )}
             </div>
 
             {/* Warnings */}

@@ -4,11 +4,14 @@ import {
   ChevronRight,
   Clock,
   Flame,
+  RotateCcw,
   Send,
   ShieldCheck,
   ShoppingBag,
   Sparkles,
+  Square,
   UtensilsCrossed,
+  X,
 } from 'lucide-react';
 import { BrandLogo } from '@/components/BrandLogo';
 import type { ChatMessage, ToolTraceEntry, UserProfile } from '../types';
@@ -19,7 +22,11 @@ interface Props {
   streaming: boolean;
   liveTools: ToolTraceEntry[];
   onSend: (text: string) => void;
+  onCancel?: () => void;
+  onRetry?: () => void;
+  onDismissError?: () => void;
   error: string | null;
+  isGuest?: boolean;
 }
 
 const STARTERS = [
@@ -89,7 +96,18 @@ function ToolPill({ entry }: { entry: ToolTraceEntry }) {
   );
 }
 
-export function ChatView({ profile, messages, streaming, liveTools, onSend, error }: Props) {
+export function ChatView({
+  profile,
+  messages,
+  streaming,
+  liveTools,
+  onSend,
+  onCancel,
+  onRetry,
+  onDismissError,
+  error,
+  isGuest,
+}: Props) {
   const [draft, setDraft] = useState('');
   const endRef = useRef<HTMLDivElement>(null);
 
@@ -117,7 +135,7 @@ export function ChatView({ profile, messages, streaming, liveTools, onSend, erro
         </div>
         <span className="inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1 rounded-sm theme-pill-safe">
           <ShieldCheck className="w-3.5 h-3.5" />
-          Protected
+          {isGuest ? 'Guest · protected' : 'Protected'}
         </span>
       </header>
 
@@ -194,7 +212,7 @@ export function ChatView({ profile, messages, streaming, liveTools, onSend, erro
           )}
 
           {streaming && (
-            <div className="space-y-2 max-w-[92%] animate-in">
+            <div className="space-y-2 max-w-[92%] animate-in" role="status" aria-live="polite">
               {liveTools.length > 0 && (
                 <div className="space-y-1.5 max-w-lg">
                   {liveTools.map((tc) => (
@@ -202,18 +220,60 @@ export function ChatView({ profile, messages, streaming, liveTools, onSend, erro
                   ))}
                 </div>
               )}
-              <div className="inline-flex items-center gap-1.5 rounded-sm border theme-card px-4 py-3 text-xs theme-text-muted">
-                <span className="w-1.5 h-1.5 rounded-full logo-saffron thinking-dot" />
-                <span className="w-1.5 h-1.5 rounded-full logo-saffron thinking-dot" />
-                <span className="w-1.5 h-1.5 rounded-full logo-saffron thinking-dot" />
-                <span className="ml-1.5">
-                  {liveTools.length > 0 ? 'Checking safe options…' : 'Genie is thinking…'}
+              <div className="inline-flex items-center gap-2 rounded-sm border theme-card px-4 py-2.5 text-xs theme-text-muted">
+                <span className="inline-flex items-center gap-1">
+                  <span className="w-1.5 h-1.5 rounded-full logo-saffron thinking-dot" />
+                  <span className="w-1.5 h-1.5 rounded-full logo-saffron thinking-dot" />
+                  <span className="w-1.5 h-1.5 rounded-full logo-saffron thinking-dot" />
                 </span>
+                <span>
+                  {liveTools.length > 0 ? 'Checking catalog & safety rules…' : 'Genie is thinking…'}
+                </span>
+                {onCancel && (
+                  <button
+                    type="button"
+                    onClick={onCancel}
+                    className="ml-2 inline-flex items-center gap-1 px-2 py-1 rounded-sm theme-btn-ghost text-[11px] font-semibold"
+                    aria-label="Cancel current Genie request"
+                  >
+                    <Square className="w-3 h-3" />
+                    Cancel
+                  </button>
+                )}
               </div>
             </div>
           )}
 
-          {error && <div className="rounded-sm theme-danger px-4 py-2.5 text-xs">{error}</div>}
+          {error && (
+            <div
+              role="alert"
+              className="rounded-sm theme-danger px-4 py-3 text-xs flex flex-wrap items-center justify-between gap-2"
+            >
+              <span>{error}</span>
+              <div className="flex items-center gap-2 shrink-0">
+                {onRetry && (
+                  <button
+                    type="button"
+                    onClick={onRetry}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm bg-background border border-border text-foreground font-semibold hover:bg-secondary transition"
+                  >
+                    <RotateCcw className="w-3 h-3" />
+                    Retry
+                  </button>
+                )}
+                {onDismissError && (
+                  <button
+                    type="button"
+                    onClick={onDismissError}
+                    aria-label="Dismiss error"
+                    className="p-1 rounded-sm hover:opacity-75 transition"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
           <div ref={endRef} />
         </div>
       </div>
@@ -222,7 +282,11 @@ export function ChatView({ profile, messages, streaming, liveTools, onSend, erro
       <div className="px-5 sm:px-8 pb-5 pt-3 border-t theme-border theme-bg shrink-0">
         <div className="max-w-3xl mx-auto">
           <div className="theme-composer flex items-center gap-2 rounded-sm px-3.5 py-2">
+            <label htmlFor="genie-chat-input" className="sr-only">
+              Message Genie
+            </label>
             <input
+              id="genie-chat-input"
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={(e) => {
@@ -236,15 +300,26 @@ export function ChatView({ profile, messages, streaming, liveTools, onSend, erro
               style={{ color: 'var(--foreground)' }}
               disabled={streaming}
             />
-            <button
-              type="button"
-              disabled={streaming || !draft.trim()}
-              onClick={submit}
-              className="inline-flex items-center gap-1.5 rounded-sm btn-saffron px-4 py-2 text-xs font-semibold transition disabled:opacity-45"
-            >
-              <Send className="w-3.5 h-3.5" />
-              Send
-            </button>
+            {streaming && onCancel ? (
+              <button
+                type="button"
+                onClick={onCancel}
+                className="inline-flex items-center gap-1.5 rounded-sm theme-btn-ghost px-3.5 py-2 text-xs font-semibold transition"
+              >
+                <Square className="w-3.5 h-3.5" />
+                Stop
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled={streaming || !draft.trim()}
+                onClick={submit}
+                className="inline-flex items-center gap-1.5 rounded-sm btn-saffron px-4 py-2 text-xs font-semibold transition disabled:opacity-45"
+              >
+                <Send className="w-3.5 h-3.5" />
+                Send
+              </button>
+            )}
           </div>
           <p className="text-[11px] text-center theme-text-muted mt-2">
             Genie always shows your full order and asks before placing anything.

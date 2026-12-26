@@ -73,6 +73,7 @@ const STEP_2_CONFIG = `{
 
 export function LandingPage({ dark, onToggleTheme, onGetStarted }: Props) {
   const [copiedKey, setCopiedKey] = useState<'token' | 'config' | null>(null);
+  const [infoModal, setInfoModal] = useState<'privacy' | 'terms' | 'support' | null>(null);
 
   const copySnippet = async (key: 'token' | 'config', text: string) => {
     try {
@@ -156,7 +157,7 @@ export function LandingPage({ dark, onToggleTheme, onGetStarted }: Props) {
             </button>
           </div>
           <p className="text-xs text-muted-foreground">
-            Available in Bengaluru, Chennai, Delhi, Hyderabad, Mumbai &amp; Pune
+            6 Indian cities · Guest mode &amp; free accounts available
           </p>
         </FloatingFoodHero>
 
@@ -384,8 +385,8 @@ export function LandingPage({ dark, onToggleTheme, onGetStarted }: Props) {
                   {STEP_2_CONFIG}
                 </pre>
                 <p className="px-5 py-3 border-t border-border text-xs text-muted-foreground">
-                  Replace <code className="font-mono text-foreground">YOUR_TOKEN</code> and swap in
-                  your live server URL once deployed.
+                  Replace <code className="font-mono text-foreground">YOUR_TOKEN</code> with the
+                  token from Step 1. This endpoint is live now.
                 </p>
               </div>
             </div>
@@ -426,14 +427,77 @@ export function LandingPage({ dark, onToggleTheme, onGetStarted }: Props) {
 
       {/* Clean Footer */}
       <footer className="border-t border-border py-6 px-6 text-xs text-muted-foreground">
-        <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+        <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <BrandLogo size={22} />
             <span className="font-medium text-foreground">Twiggy Genie</span>
+            <span className="hidden sm:inline">· Safe, simple food ordering across 6 Indian cities.</span>
           </div>
-          <div>Safe, simple food ordering across 6 Indian cities.</div>
+          <div className="flex items-center gap-4">
+            <button
+              type="button"
+              onClick={() => setInfoModal('privacy')}
+              className="hover:text-foreground transition"
+            >
+              Privacy
+            </button>
+            <button
+              type="button"
+              onClick={() => setInfoModal('terms')}
+              className="hover:text-foreground transition"
+            >
+              Terms
+            </button>
+            <button
+              type="button"
+              onClick={() => setInfoModal('support')}
+              className="hover:text-foreground transition"
+            >
+              Support
+            </button>
+          </div>
         </div>
       </footer>
+
+      {infoModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={
+            infoModal === 'privacy'
+              ? 'Privacy Policy'
+              : infoModal === 'terms'
+                ? 'Terms of Use'
+                : 'Support'
+          }
+          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          style={{ backgroundColor: 'rgba(10, 10, 10, 0.5)' }}
+        >
+          <div className="w-full max-w-md border border-border bg-card rounded-sm p-6 space-y-4">
+            <h2 className="font-display text-xl font-bold text-foreground">
+              {infoModal === 'privacy'
+                ? 'Privacy Policy'
+                : infoModal === 'terms'
+                  ? 'Terms of Use'
+                  : 'Support'}
+            </h2>
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              {infoModal === 'privacy'
+                ? 'Your diet, allergy tags, budget, and delivery address are stored in PostgreSQL strictly to filter menus and enforce your ordering guardrails. Passwords use bcrypt hashing and bearer tokens are stored only as SHA-256 hashes. Guest sessions expire automatically.'
+                : infoModal === 'terms'
+                  ? 'Twiggy Genie is a demo AI food-ordering platform backed by a sample catalog and simulated order fulfillment. No real payments are processed. Allergen checks rely on catalog metadata and cannot guarantee zero cross-contact in kitchens.'
+                  : 'Need help or want to report a bug? Open an issue on our public repository at github.com/MUKESH-WORK/twiggy-genie.'}
+            </p>
+            <button
+              type="button"
+              onClick={() => setInfoModal(null)}
+              className="btn-saffron px-4 py-2 text-xs font-semibold rounded-sm"
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

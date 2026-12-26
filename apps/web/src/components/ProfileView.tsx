@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ShieldCheck } from 'lucide-react';
+import { Check, ShieldCheck } from 'lucide-react';
 import { api, ApiError } from '../api';
 import { CITIES, TRACKED_ALLERGENS, type Diet, type ProfileResponse } from '../types';
 
@@ -53,22 +53,29 @@ export function ProfileView({ data, onUpdated }: Props) {
         <div>
           <h1 className="font-display text-2xl font-bold tracking-tight">Preferences</h1>
           <p className="text-xs theme-text-muted mt-1">
-            Genie uses these rules automatically on every search and order.
+            Genie uses these rules automatically on every search and order. Changes take effect
+            immediately when you save.
           </p>
         </div>
 
-        <div className="flex items-center gap-2 rounded-sm theme-pill-safe px-3.5 py-2.5 text-xs">
-          <ShieldCheck className="w-4 h-4 shrink-0" />
+        <div className="flex items-start gap-2 rounded-sm theme-pill-safe px-3.5 py-2.5 text-xs">
+          <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
           <span>
             Signed in as{' '}
-            <strong>{data.user.isEvalUser ? 'Guest' : data.user.fullName}</strong>
+            <strong>{data.user.isEvalUser ? 'Guest' : data.user.fullName}</strong>.{' '}
+            {data.user.isEvalUser
+              ? 'Guest preferences apply only to this temporary session and are not linked to an email account.'
+              : 'Your preferences are saved to your account across visits.'}
           </span>
         </div>
 
         <div className="grid sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-medium theme-text-muted mb-1">City</label>
+            <label htmlFor="pref-city" className="block text-xs font-medium theme-text-muted mb-1">
+              City *
+            </label>
             <select
+              id="pref-city"
               value={city}
               onChange={(e) => setCity(e.target.value)}
               className="w-full theme-input rounded-sm px-3 py-2.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
@@ -81,8 +88,11 @@ export function ProfileView({ data, onUpdated }: Props) {
             </select>
           </div>
           <div>
-            <label className="block text-xs font-medium theme-text-muted mb-1">Diet</label>
+            <label htmlFor="pref-diet" className="block text-xs font-medium theme-text-muted mb-1">
+              Diet *
+            </label>
             <select
+              id="pref-diet"
               value={diet}
               onChange={(e) => setDiet(e.target.value as Diet)}
               className="w-full theme-input rounded-sm px-3 py-2.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
@@ -96,10 +106,11 @@ export function ProfileView({ data, onUpdated }: Props) {
         </div>
 
         <div>
-          <label className="block text-xs font-medium theme-text-muted mb-1">
-            Default budget (₹)
+          <label htmlFor="pref-budget" className="block text-xs font-medium theme-text-muted mb-1">
+            Default budget (₹ per cart, before fees) *
           </label>
           <input
+            id="pref-budget"
             type="number"
             min={1}
             max={1000000}
@@ -109,10 +120,10 @@ export function ProfileView({ data, onUpdated }: Props) {
           />
         </div>
 
-        <div>
-          <label className="block text-xs font-medium theme-text-muted mb-1.5">
-            Allergies to avoid
-          </label>
+        <fieldset>
+          <legend className="block text-xs font-medium theme-text-muted mb-1.5">
+            Allergies to avoid (selected items are strictly blocked)
+          </legend>
           <div className="flex flex-wrap gap-2">
             {TRACKED_ALLERGENS.map((a) => {
               const active = allergens.includes(a);
@@ -120,23 +131,26 @@ export function ProfileView({ data, onUpdated }: Props) {
                 <button
                   key={a}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => toggleAllergen(a)}
-                  className={`px-3 py-1.5 rounded-sm text-xs font-medium transition ${
-                    active ? 'theme-chip-active' : 'theme-chip'
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm text-xs font-medium transition border ${
+                    active ? 'btn-saffron border-transparent font-semibold' : 'theme-chip'
                   }`}
                 >
+                  {active && <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />}
                   {a.replace('_', ' ')}
                 </button>
               );
             })}
           </div>
-        </div>
+        </fieldset>
 
         <div>
-          <label className="block text-xs font-medium theme-text-muted mb-1">
-            Delivery address
+          <label htmlFor="pref-address" className="block text-xs font-medium theme-text-muted mb-1">
+            Delivery address (optional)
           </label>
           <input
+            id="pref-address"
             value={address}
             onChange={(e) => setAddress(e.target.value)}
             placeholder="Apartment, street, landmark"
