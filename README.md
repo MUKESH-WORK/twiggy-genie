@@ -2,7 +2,12 @@
 
 AI-powered food ordering platform built around a **remote Streamable HTTP MCP server (`/mcp`)**, a **Python/FastAPI + PostgreSQL commerce backend**, and **Genie** — our own React + Gemini assistant that uses the exact same 8 MCP tools exposed to Claude Desktop, Cursor, and VS Code.
 
-> **Status**: All mandatory core requirements (`M1`–`M6`) are implemented and verified locally (`19/19` backend tests, `32/32` live Gemini + `/mcp` + PostgreSQL evals with `0` safety violations, Vite production build green). Public cloud deployment URLs will be added in this README once live.
+> **Live Deployment (AWS)**
+> - **Web App (AWS Amplify):** https://twiggy-genie-0i25ar.amplify.app/
+> - **Backend API & Health (AWS EC2 + Caddy HTTPS):** https://twiggy-genie-ai.duckdns.org/health
+> - **Remote MCP Endpoint (Streamable HTTP):** `https://twiggy-genie-ai.duckdns.org/mcp`
+>
+> All mandatory core requirements (`M1`–`M6`) are implemented and verified both locally and live on AWS (`23/23` backend tests, `32/32` live Gemini + `/mcp` + PostgreSQL evals with `0` safety violations, live `401` auth rejection, live `8/8` MCP tools check).
 
 ---
 
@@ -65,7 +70,7 @@ npm run dev --workspace=@twiggy/web
 Creates a fresh, isolated user profile and returns a Bearer token (only its SHA-256 hash is stored in PostgreSQL):
 
 ```bash
-curl -X POST http://127.0.0.1:4000/api/eval/token \
+curl -X POST https://twiggy-genie-ai.duckdns.org/api/eval/token \
   -H "Content-Type: application/json" \
   -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
 ```
@@ -88,7 +93,7 @@ Supported values:
 {
   "mcpServers": {
     "twiggy-genie": {
-      "url": "http://127.0.0.1:4000/mcp",
+      "url": "https://twiggy-genie-ai.duckdns.org/mcp",
       "headers": {
         "Authorization": "Bearer YOUR_TOKEN"
       }
@@ -106,7 +111,7 @@ Supported values:
       "args": [
         "-y",
         "mcp-remote",
-        "http://127.0.0.1:4000/mcp",
+        "https://twiggy-genie-ai.duckdns.org/mcp",
         "--header",
         "Authorization: Bearer YOUR_TOKEN"
       ]
@@ -117,10 +122,10 @@ Supported values:
 
 **MCP Inspector:**
 ```powershell
-npx @modelcontextprotocol/inspector --cli http://127.0.0.1:4000/mcp --transport http --header "Authorization: Bearer YOUR_TOKEN" --method tools/list
+npx @modelcontextprotocol/inspector --cli https://twiggy-genie-ai.duckdns.org/mcp --transport http --header "Authorization: Bearer YOUR_TOKEN" --method tools/list
 ```
 
-*(Replace `http://127.0.0.1:4000` with your deployed HTTPS API origin once live.)*
+*(For local development, replace `https://twiggy-genie-ai.duckdns.org` with `http://127.0.0.1:4000`.)*
 
 ### Exact 8 MCP Tools Exposed at `/mcp`
 1. `search_restaurants` — Filter by city, cuisine, name, diet, rating, price, ETA, and open status.

@@ -56,14 +56,14 @@ const HERO_IMAGES: FloatingImageProps[] = [
 
 const CITIES = ['Bengaluru', 'Chennai', 'Delhi', 'Hyderabad', 'Mumbai', 'Pune'];
 
-const STEP_1_TOKEN = `curl -X POST http://127.0.0.1:4000/api/eval/token \\
+const STEP_1_TOKEN = `curl -X POST https://twiggy-genie-ai.duckdns.org/api/eval/token \\
   -H "Content-Type: application/json" \\
   -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'`;
 
 const STEP_2_CONFIG = `{
   "mcpServers": {
     "twiggy-genie": {
-      "url": "http://127.0.0.1:4000/mcp",
+      "url": "https://twiggy-genie-ai.duckdns.org/mcp",
       "headers": {
         "Authorization": "Bearer YOUR_TOKEN"
       }
