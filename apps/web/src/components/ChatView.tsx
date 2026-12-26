@@ -1,7 +1,5 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import {
-  ChevronDown,
-  ChevronRight,
   Clock,
   Flame,
   RotateCcw,
@@ -52,111 +50,6 @@ const STARTERS = [
   },
 ];
 
-function formatToolHint(entry: ToolTraceEntry): string | null {
-  const a = entry.args ?? {};
-  if (typeof a.restaurantId === 'string') return a.restaurantId;
-  if (typeof a.dishId === 'string') return a.dishId;
-  if (typeof a.orderId === 'string') return a.orderId.slice(0, 8);
-  const parts: string[] = [];
-  if (typeof a.city === 'string') parts.push(a.city);
-  if (typeof a.diet === 'string') parts.push(a.diet);
-  if (typeof a.query === 'string') parts.push(`"${a.query}"`);
-  return parts.length > 0 ? parts.join(' · ') : null;
-}
-
-function ToolPill({ entry }: { entry: ToolTraceEntry }) {
-  const [open, setOpen] = useState(false);
-  const hint = formatToolHint(entry);
-  return (
-    <div className="rounded-sm border theme-card overflow-hidden">
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        className="w-full px-3 py-1.5 flex items-center gap-2 text-[11.5px] font-mono hover:opacity-85 transition"
-      >
-        {open ? (
-          <ChevronDown className="w-3.5 h-3.5 theme-text-muted shrink-0" />
-        ) : (
-          <ChevronRight className="w-3.5 h-3.5 theme-text-muted shrink-0" />
-        )}
-        <Sparkles className="w-3 h-3 text-brand shrink-0" />
-        <span className="font-bold">{entry.name}</span>
-        {hint && <span className="text-[10.5px] theme-text-muted truncate">· {hint}</span>}
-        <span
-          className={`ml-auto px-1.5 py-0.5 rounded-sm text-[10px] font-semibold shrink-0 ${
-            entry.isError
-              ? 'theme-danger'
-              : entry.result
-                ? 'theme-pill-safe'
-                : 'theme-pill-muted'
-          }`}
-        >
-          {entry.isError ? 'Blocked' : entry.result ? 'Done' : 'Working'}
-        </span>
-      </button>
-      {open && (
-        <div className="px-3 py-2 border-t theme-border theme-bg text-[11px] font-mono theme-text-muted space-y-1.5 overflow-x-auto">
-          <div>
-            <span className="font-bold">input:</span> <span>{JSON.stringify(entry.args)}</span>
-          </div>
-          {entry.result && (
-            <pre className="whitespace-pre-wrap break-words text-[10.5px] max-h-40 overflow-y-auto">
-              {JSON.stringify(entry.result, null, 2)}
-            </pre>
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function ToolGroup({ entries, defaultOpen = false }: { entries: ToolTraceEntry[]; defaultOpen?: boolean }) {
-  const [open, setOpen] = useState(defaultOpen);
-  if (entries.length === 1) {
-    return <ToolPill entry={entries[0]} />;
-  }
-  const hasError = entries.some((e) => e.isError);
-  const allDone = entries.every((e) => e.result || e.isError);
-  const summary = hasError
-    ? `${entries.length} steps · 1 blocked`
-    : allDone
-      ? `Checked ${entries.length} steps`
-      : `Checking (${entries.length} steps)…`;
-
-  return (
-    <div className="max-w-lg space-y-1.5">
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
-        className="inline-flex items-center gap-2 rounded-sm border theme-card px-3 py-1.5 text-[11.5px] font-medium hover:opacity-85 transition"
-      >
-        {open ? (
-          <ChevronDown className="w-3.5 h-3.5 theme-text-muted shrink-0" />
-        ) : (
-          <ChevronRight className="w-3.5 h-3.5 theme-text-muted shrink-0" />
-        )}
-        <Sparkles className="w-3 h-3 text-brand shrink-0" />
-        <span>{summary}</span>
-        <span
-          className={`px-1.5 py-0.5 rounded-sm text-[10px] font-mono font-semibold ${
-            hasError ? 'theme-danger' : allDone ? 'theme-pill-safe' : 'theme-pill-muted'
-          }`}
-        >
-          {hasError ? 'Review' : allDone ? 'Done' : 'Live'}
-        </span>
-      </button>
-      {open && (
-        <div className="space-y-1.5 pl-3 border-l theme-border">
-          {entries.map((tc) => (
-            <ToolPill key={tc.id} entry={tc} />
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
 function renderInlineMarkdown(text: string): ReactNode[] {
   const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
   return parts.map((part, idx) => {
@@ -185,7 +78,7 @@ function FormattedMessage({ text }: { text: string }) {
       {lines.map((line, i) => {
         const trimmed = line.trim();
         if (!trimmed) return <div key={i} className="h-1" />;
-        const bulletMatch = /^[-•]\s+(.*)$/.exec(trimmed);
+        const bulletMatch = /^[-•*]\s+(.*)$/.exec(trimmed);
         if (bulletMatch) {
           return (
             <div key={i} className="flex items-start gap-2 pl-3">
@@ -310,10 +203,7 @@ export function ChatView({
                   </div>
                 </div>
               ) : (
-                <div key={msg.id} className="space-y-2 max-w-[92%] animate-in">
-                  {msg.toolCalls && msg.toolCalls.length > 0 && (
-                    <ToolGroup entries={msg.toolCalls} />
-                  )}
+                <div key={msg.id} className="max-w-[92%] animate-in">
                   <div className="rounded-sm theme-bubble-ai px-4 py-3.5 text-sm">
                     <FormattedMessage text={msg.content} />
                   </div>
@@ -323,17 +213,14 @@ export function ChatView({
           )}
 
           {streaming && (
-            <div className="space-y-2 max-w-[92%] animate-in" role="status" aria-live="polite">
-              {liveTools.length > 0 && <ToolGroup entries={liveTools} defaultOpen />}
+            <div className="max-w-[92%] animate-in" role="status" aria-live="polite">
               <div className="inline-flex items-center gap-2 rounded-sm border theme-card px-4 py-2.5 text-xs theme-text-muted">
                 <span className="inline-flex items-center gap-1">
                   <span className="w-1.5 h-1.5 rounded-full logo-saffron thinking-dot" />
                   <span className="w-1.5 h-1.5 rounded-full logo-saffron thinking-dot" />
                   <span className="w-1.5 h-1.5 rounded-full logo-saffron thinking-dot" />
                 </span>
-                <span>
-                  {liveTools.length > 0 ? 'Checking catalog & safety rules…' : 'Genie is thinking…'}
-                </span>
+                <span>Thinking…</span>
                 {onCancel && (
                   <button
                     type="button"

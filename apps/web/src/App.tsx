@@ -192,6 +192,9 @@ export default function App() {
             if (idx >= 0) collectedTools[idx] = tr;
             else collectedTools.push(tr);
             setLiveTools([...collectedTools]);
+            if (tr.name === 'add_to_cart' || tr.name === 'place_order' || tr.name === 'cancel_order') {
+              void api.getCart().then(setCart).catch(() => {});
+            }
           },
           onToken: (t) => {
             replyText = t;
