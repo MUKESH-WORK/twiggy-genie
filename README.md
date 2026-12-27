@@ -207,3 +207,26 @@ evals/                Reproducible M6 end-to-end evaluator & real exported resul
 packages/shared/      Shared TypeScript constants & dataset schema helpers
 scripts/              Idempotent dataset importers (Python & TypeScript; 120 restaurants, 3,000 dishes)
 ```
+
+---
+
+## Feature Status & Test Access
+
+| Requirement | Status | Notes |
+| --- | --- | --- |
+| **M1 — Auth & profile** | Done | Sign up / log in (bcrypt + SHA-256 tokens), city/diet/allergen/budget/address isolation. |
+| **M2 — Commerce API** | Done | Filters, overnight hours, Haversine ETA, cart locks, order simulator (`PLACED → DELIVERED`). |
+| **M3 — Remote MCP (`/mcp`)** | Done | Streamable HTTP, Bearer auth, exact 8 tools, single-use `cfm_` confirmation tokens. |
+| **M4 — Genie web agent** | Done | Multi-turn streaming chat, timeout/cancel/retry, live cart sync, explicit approval gate. |
+| **M5 — Guardrails in code** | Done | Fail-closed allergens (`[]` = `UNKNOWN`), diet lock, `> ₹2,000` ack, injection isolation. |
+| **M6 — Evals** | Done | `evals/run_eval.py` — `26/26` official + `6/6` supplemental, `0` safety violations. |
+| **Bonus — Google OAuth / Voice / Hinglish** | Planned | Not enabled yet; honest UI notice shown on Google sign-in button. |
+
+- **Test login / automated evaluation:** Create your own account on the web app, or mint an isolated Bearer token anytime via `POST /api/eval/token` (no hardcoded passwords committed).
+
+---
+
+## AI Usage Log
+
+- **Coding assistance:** Antigravity / AI coding assistant was used to accelerate scaffolding, Python/FastAPI migration, React/Tailwind UI polish, security audit regression tests, and AWS deployment setup.
+- **Verification & ownership:** All code paths, database migrations, dataset imports (`120` restaurants / `3,000` dishes), `23/23` pytest tests, `32/32` live Gemini + `/mcp` + PostgreSQL evals, and live AWS Amplify/EC2/Caddy checks were executed and verified directly.

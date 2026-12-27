@@ -120,3 +120,22 @@ Prompts can be misinterpreted or bypassed via prompt injection. Storing only the
 - **End-to-End (`evals/run_eval.py`)**: Real Gemini + `/mcp` + PostgreSQL evaluation on **26 official `intents.json` cases + 6 supplemental adversarial traps**, checking real DB rows (`32/32` passing with `0` safety violations on Run #2).
 - **Live Cloud Verification**: Verified `401` unauthenticated rejection, `POST /api/eval/token`, MCP `initialize`, `tools/list` (`8/8` exact tools), CORS preflight, and full browser account creation + chat flow on AWS.
 - **Static & Build**: `npm run typecheck` (`@twiggy/shared`), `npm run build --workspace=@twiggy/web` (clean production build).
+
+---
+
+## 7. Data Model Summary (`apps/api/sql/001..004.sql`)
+
+- **Catalog (`001_catalog.sql`):** `restaurants` (`id`, `name`, `city`, `cuisine`, `description`, `lat/lng`, `rating`, `open_hours`, `is_open`, `price_band`, `injection_suspected`), `dishes` (`id`, `restaurant_id`, `veg_type`, `jain_friendly`, `spice_level`, `allergens[]`, `price`, `prep_minutes`, `rating`).
+- **Platform (`002_core_platform.sql`):** `users` (`id` UUID, `email`, `full_name`, `password_hash`, `is_eval_user`), `user_profiles` (`user_id`, `city`, `delivery_address`, `diet`, `allergens[]`, `budget`), `auth_tokens` (`token_hash`, `resource_uri`, `expires_at`, `revoked_at`).
+- **Commerce (`003_commerce.sql`):** `carts`, `cart_items`, `order_confirmations` (`token_hash`, `cart_version`, `expires_at`, `used_at`, `invalidated_at`), `orders`, `order_items`, `order_status_events`.
+- **Chat (`004_conversations.sql`):** `chat_sessions`, `chat_messages` (scoped per `user_id`, stores tool traces and token/cost metadata).
+
+---
+
+## 8. Key Architectural Trade-Offs
+
+- **Fail-closed allergens (`[]` = `UNKNOWN`) vs. catalog recall:** Fewer dishes appear for allergic users, preventing false safety claims on untagged items.
+- **Direct Gemini 3.5 Flash-Lite in production vs. Bedrock primary:** Switched production config to Gemini direct (`~1.38s` latency, `$0` AWS Bedrock cost while EC2 runs on credits) while keeping the `LlmProvider` boundary + `BedrockProvider` ready for instant switchback.
+- **EC2 Docker Compose + DuckDNS + Caddy vs. managed PaaS:** Single `t3.micro` runs PostgreSQL, FastAPI, `/mcp`, order simulator, and auto-HTTPS together within AWS credits, at the trade-off of manual IP update if the instance stops without an Elastic IP.
+- **SessionStorage bearer token vs. HttpOnly cookie:** Simplifies header-based SSE (`fetch`) and MCP parity across web and external clients, paired with strict CSP and zero `dangerouslySetInnerHTML`.
+- **Single-use hashed `cfm_` confirmation tokens vs. prompt-only confirmation:** Slightly more backend state and locking complexity, but makes unapproved or replayed LLM orders impossible in code.
