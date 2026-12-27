@@ -1,5 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Compass, LogOut, MessageSquare, Moon, PackageCheck, Plus, Sun, User } from 'lucide-react';
+import {
+  Compass,
+  LogOut,
+  Menu,
+  MessageSquare,
+  Moon,
+  PackageCheck,
+  Plus,
+  ShoppingBag,
+  Sun,
+  User,
+  X,
+} from 'lucide-react';
 import { api, getStoredToken, setStoredToken, streamGenieChat } from './api';
 import { AuthScreen } from './components/AuthScreen';
 import { BrandLogo } from './components/BrandLogo';
@@ -35,6 +47,8 @@ export default function App() {
   const [chatError, setChatError] = useState<string | null>(null);
   const [lastPrompt, setLastPrompt] = useState<string | null>(null);
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [mobileCartOpen, setMobileCartOpen] = useState(false);
   const chatAbortRef = useRef<AbortController | null>(null);
   const chatTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [dark, setDark] = useState<boolean>(() => {
@@ -253,6 +267,7 @@ export default function App() {
 
   const handleOrderPlaced = (order: OrderDetail) => {
     setSelectedOrderId(order.id);
+    setMobileCartOpen(false);
     setTab('orders');
   };
 
@@ -290,10 +305,64 @@ export default function App() {
     ? 'Guest'
     : authData.user.fullName.split(' ')[0];
 
+  const selectTab = (next: Tab) => {
+    setTab(next);
+    setMobileMenuOpen(false);
+  };
+
   return (
-    <div className="h-screen theme-bg grid grid-cols-[256px_minmax(0,1fr)] lg:grid-cols-[256px_minmax(0,1fr)_352px] overflow-hidden transition-colors duration-200">
-      {/* Left Navigation Rail */}
-      <aside className="theme-sidebar border-r p-4 flex flex-col gap-5 min-w-0">
+    <div className="h-[100dvh] theme-bg flex flex-col lg:grid lg:grid-cols-[256px_minmax(0,1fr)_352px] overflow-hidden transition-colors duration-200 relative">
+      {/* Mobile / Tablet Top Header */}
+      <header className="lg:hidden h-14 px-3 border-b theme-header flex items-center justify-between gap-2 shrink-0 z-30">
+        <button
+          type="button"
+          onClick={() => setMobileMenuOpen(true)}
+          aria-label="Open navigation menu"
+          className="p-2 rounded-sm theme-btn-ghost shrink-0"
+        >
+          <Menu className="w-4 h-4" />
+        </button>
+
+        <div className="flex items-center gap-2 min-w-0">
+          <BrandLogo size={28} />
+          <span className="font-display text-base font-bold tracking-tight truncate">
+            Twiggy Genie
+          </span>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setMobileCartOpen(true)}
+          aria-label={`Open cart (${cartCount} items)`}
+          className="relative p-2 rounded-sm theme-btn-ghost shrink-0"
+        >
+          <ShoppingBag className="w-4 h-4 text-brand" />
+          {cartCount > 0 && (
+            <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-sm btn-saffron text-[10px] font-mono font-bold grid place-items-center tabular">
+              {cartCount}
+            </span>
+          )}
+        </button>
+      </header>
+
+      {/* Mobile Backdrop */}
+      {(mobileMenuOpen || mobileCartOpen) && (
+        <div
+          className="lg:hidden fixed inset-0 z-40"
+          style={{ backgroundColor: 'rgba(10, 10, 10, 0.45)' }}
+          onClick={() => {
+            setMobileMenuOpen(false);
+            setMobileCartOpen(false);
+          }}
+        />
+      )}
+
+      {/* Left Navigation Rail (drawer on mobile, fixed rail on desktop) */}
+      <aside
+        className={`theme-sidebar border-r p-4 flex flex-col gap-5 min-w-0 fixed inset-y-0 left-0 z-50 w-[268px] lg:w-auto lg:static lg:z-auto transition-transform duration-200 ${
+          mobileMenuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+        }`}
+      >
         {/* Brand + Theme Toggle */}
         <div className="flex items-center justify-between gap-2 px-1 pt-0.5">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -305,21 +374,34 @@ export default function App() {
               <div className="text-[11px] theme-text-muted mt-1">{authData.profile.city}</div>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => setDark((d) => !d)}
-            title={dark ? 'Switch to light mode' : 'Switch to dark mode'}
-            aria-label="Toggle color theme"
-            className="p-1.5 theme-btn-ghost transition rounded-sm shrink-0"
-          >
-            {dark ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
-          </button>
+          <div className="flex items-center gap-1 shrink-0">
+            <button
+              type="button"
+              onClick={() => setDark((d) => !d)}
+              title={dark ? 'Switch to light mode' : 'Switch to dark mode'}
+              aria-label="Toggle color theme"
+              className="p-1.5 theme-btn-ghost transition rounded-sm shrink-0"
+            >
+              {dark ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(false)}
+              aria-label="Close navigation menu"
+              className="lg:hidden p-1.5 theme-btn-ghost transition rounded-sm shrink-0"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
         </div>
 
         {/* New Chat Action */}
         <button
           type="button"
-          onClick={startNewChat}
+          onClick={() => {
+            startNewChat();
+            setMobileMenuOpen(false);
+          }}
           className="w-full flex items-center justify-center gap-2 btn-saffron py-2 px-3 text-sm font-semibold rounded-sm transition"
         >
           <Plus className="w-4 h-4" />
@@ -336,7 +418,7 @@ export default function App() {
           ].map(({ id, label, icon: Icon, pill }) => (
             <button
               key={id}
-              onClick={() => setTab(id)}
+              onClick={() => selectTab(id)}
               className={`w-full flex items-center justify-between px-3 py-2 rounded-sm text-sm transition ${
                 tab === id ? 'theme-nav-active' : 'theme-nav-idle font-medium'
               }`}
@@ -368,7 +450,10 @@ export default function App() {
               sessions.map((s) => (
                 <button
                   key={s.id}
-                  onClick={() => loadSession(s.id)}
+                  onClick={() => {
+                    void loadSession(s.id);
+                    setMobileMenuOpen(false);
+                  }}
                   className={`w-full text-left px-2.5 py-2 rounded-sm text-xs truncate transition ${
                     tab === 'chat' && activeSessionId === s.id
                       ? 'theme-nav-active'
@@ -387,7 +472,7 @@ export default function App() {
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold">Your preferences</span>
             <button
-              onClick={() => setTab('profile')}
+              onClick={() => selectTab('profile')}
               className="text-[11px] font-semibold text-brand hover:underline"
             >
               Edit
@@ -429,7 +514,7 @@ export default function App() {
       </aside>
 
       {/* Center Workspace */}
-      <div className="min-w-0 h-full overflow-hidden flex flex-col">
+      <div className="flex-1 min-w-0 min-h-0 h-full overflow-hidden flex flex-col">
         {tab === 'chat' && (
           <ChatView
             profile={authData.profile}
@@ -459,13 +544,30 @@ export default function App() {
         )}
       </div>
 
-      {/* Right Pinned Cart & Approval Gate */}
-      <div className="hidden lg:block h-full overflow-hidden">
+      {/* Right Pinned Cart (slide-over drawer on mobile, fixed rail on desktop) */}
+      <div
+        className={`h-full overflow-hidden fixed inset-y-0 right-0 z-50 w-[min(352px,92vw)] lg:w-auto lg:static lg:z-auto transition-transform duration-200 ${
+          mobileCartOpen ? 'translate-x-0' : 'translate-x-full lg:translate-x-0'
+        }`}
+      >
+        {mobileCartOpen && (
+          <button
+            type="button"
+            onClick={() => setMobileCartOpen(false)}
+            aria-label="Close cart"
+            className="lg:hidden absolute top-3.5 right-3.5 z-10 p-1.5 rounded-sm theme-btn-ghost"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        )}
         <CartPanel
           cart={cart}
           onCartChange={setCart}
           onOrderPlaced={handleOrderPlaced}
-          onBrowse={() => setTab('discover')}
+          onBrowse={() => {
+            setMobileCartOpen(false);
+            setTab('discover');
+          }}
         />
       </div>
     </div>
