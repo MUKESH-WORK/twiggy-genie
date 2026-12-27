@@ -157,7 +157,7 @@ export function LandingPage({ dark, onToggleTheme, onGetStarted }: Props) {
             </button>
           </div>
           <p className="text-xs text-muted-foreground">
-            6 Indian cities · Guest mode &amp; free accounts available
+            Available in Bengaluru, Chennai, Delhi, Hyderabad, Mumbai &amp; Pune
           </p>
         </FloatingFoodHero>
 
@@ -483,7 +483,7 @@ export function LandingPage({ dark, onToggleTheme, onGetStarted }: Props) {
             </h2>
             <p className="text-xs text-muted-foreground leading-relaxed">
               {infoModal === 'privacy'
-                ? 'Your diet, allergy tags, budget, and delivery address are stored in PostgreSQL strictly to filter menus and enforce your ordering guardrails. Passwords use bcrypt hashing and bearer tokens are stored only as SHA-256 hashes. Guest sessions expire automatically.'
+                ? 'Your diet, allergy tags, budget, and delivery address are stored in PostgreSQL strictly to filter menus and enforce your ordering guardrails. Passwords use bcrypt hashing and bearer tokens are stored only as SHA-256 hashes.'
                 : infoModal === 'terms'
                   ? 'Twiggy Genie is a demo AI food-ordering platform backed by a sample catalog and simulated order fulfillment. No real payments are processed. Allergen checks rely on catalog metadata and cannot guarantee zero cross-contact in kitchens.'
                   : 'Need help or want to report a bug? Open an issue on our public repository at github.com/MUKESH-WORK/twiggy-genie.'}

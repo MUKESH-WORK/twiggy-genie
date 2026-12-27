@@ -116,27 +116,6 @@ export function AuthScreen({
     }
   };
 
-  const handleGuestTry = async () => {
-    setError(null);
-    setGoogleNotice(false);
-    setLoading(true);
-    try {
-      const { token } = await api.createDemoToken({
-        diet,
-        allergens,
-        city,
-        budget: Math.max(100, Number(budget) || 500),
-      });
-      setStoredToken(token);
-      const prof = await api.getProfile();
-      onAuthenticated(prof);
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Could not start guest session.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const inputClass =
     'w-full theme-input px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/30 transition rounded-sm';
 
@@ -243,7 +222,7 @@ export function AuthScreen({
                   <div className="flex items-start gap-2 btn-saffron-soft px-3 py-2 text-[11.5px] leading-snug animate-in">
                     <Info className="w-3.5 h-3.5 text-brand shrink-0 mt-0.5" />
                     <span>
-                      Google sign-in is coming soon. Please use your email or continue as a guest.
+                      Google sign-in is coming soon. Please sign in with your email below.
                     </span>
                   </div>
                 )}
@@ -323,8 +302,8 @@ export function AuthScreen({
                     <div className="flex items-start gap-2 btn-saffron-soft px-3 py-2 text-[11.5px] leading-snug animate-in">
                       <Info className="w-3.5 h-3.5 text-brand shrink-0 mt-0.5" aria-hidden="true" />
                       <span>
-                        Email password reset is not enabled in this demo yet. You can continue as a
-                        guest below or create a new account with a different email.
+                        Email password reset is not enabled in this demo yet. Please create a new
+                        account with a different email if you are locked out.
                       </span>
                     </div>
                   )}
@@ -612,16 +591,6 @@ export function AuthScreen({
             </section>
           </div>
         </div>
-
-        {/* Quiet 1-click guest option outside the card */}
-        <button
-          type="button"
-          disabled={loading}
-          onClick={handleGuestTry}
-          className="text-xs theme-text-muted hover:text-brand underline-offset-4 hover:underline transition disabled:opacity-50"
-        >
-          Just browsing? Continue as a guest (session only) →
-        </button>
       </main>
 
       {infoModal && (
@@ -638,7 +607,7 @@ export function AuthScreen({
             </h2>
             <p className="text-xs theme-text-muted leading-relaxed">
               {infoModal === 'privacy'
-                ? 'Your diet, allergy tags, budget, and delivery address are stored in PostgreSQL strictly to filter menus and enforce your ordering guardrails. Passwords are hashed with bcrypt and bearer tokens are stored only as SHA-256 hashes. Guest sessions expire automatically.'
+                ? 'Your diet, allergy tags, budget, and delivery address are stored in PostgreSQL strictly to filter menus and enforce your ordering guardrails. Passwords are hashed with bcrypt and bearer tokens are stored only as SHA-256 hashes.'
                 : 'Twiggy Genie is a demo food-ordering platform using a sample restaurant catalog and simulated order fulfillment. No real money is charged. Allergen checks rely on catalog metadata and cannot guarantee zero kitchen cross-contact.'}
             </p>
             <button
