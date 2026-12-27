@@ -178,7 +178,7 @@ apps\api\.venv\Scripts\python.exe evals\run_eval.py --official-limit 26 --delay-
 ```powershell
 # Backend unit, guardrail, concurrency, SSE, MCP 8-tool & agent tests
 Set-Location D:\Twiggy\apps\api
-.\.venv\Scripts\python.exe -m pytest app/tests -v   # 19 passed
+.\.venv\Scripts\python.exe -m pytest app/tests -v   # 23 passed
 
 # Shared TypeScript package check
 Set-Location D:\Twiggy
@@ -195,15 +195,15 @@ npm run build --workspace=@twiggy/web                # pass
 ```text
 apps/
   api/                Python 3.12 + FastAPI + SQLAlchemy 2.x + Psycopg 3 + mcp==2.4.1
-    app/ai/           Provider-independent LLM boundary, Gemini adapter, MCP-only bridge, Genie agent
+    app/ai/           Provider-independent LLM boundary (Bedrock primary + Gemini/OpenAI-compat fallback), MCP-only bridge, Genie agent
     app/api/routes/   REST, SSE (/stream, /api/agent/chat), auth & profile routes
     app/mcp/          Remote Streamable HTTP /mcp server + exact 8 mandatory tools
     app/services/     Single source of truth for auth, catalog, safety, budget, cart & orders
     app/simulator/    FOR UPDATE SKIP LOCKED order lifecycle simulator
     sql/              PostgreSQL migrations (001_catalog .. 004_conversations)
   web/                React 18 + Vite 6 + TypeScript + Tailwind CSS (Saffron Light/Dark)
+deploy/               Production Docker Compose (PostgreSQL 16 + FastAPI + Caddy auto-HTTPS)
 evals/                Reproducible M6 end-to-end evaluator & real exported results
 packages/shared/      Shared TypeScript constants & dataset schema helpers
-scripts/              Idempotent dataset importer (120 restaurants, 3,000 dishes)
-docs/                 Phase logs, dataset audit, MCP Inspector proof & migration notes
+scripts/              Idempotent dataset importers (Python & TypeScript; 120 restaurants, 3,000 dishes)
 ```
