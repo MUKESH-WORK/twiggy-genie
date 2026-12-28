@@ -11,7 +11,13 @@ from typing import Any
 from sqlalchemy import Engine, text
 
 from app.ai.mcp_bridge import McpToolBridge
-from app.ai.prompt import build_genie_system_prompt, wrap_untrusted_tool_output
+from app.ai.prompt import (
+    CONFIDENTIAL_REFUSAL_MESSAGE,
+    build_genie_system_prompt,
+    is_confidential_request,
+    sanitize_assistant_output,
+    wrap_untrusted_tool_output,
+)
 from app.ai.provider import LlmProvider
 from app.core.errors import AppError
 from app.core.security import AuthenticatedUser
@@ -214,6 +220,34 @@ async def run_genie_chat_stream(
     # Load prior history BEFORE inserting the current user message, then append it explicitly.
     llm_messages = _load_llm_history(engine, user.user_id, sid)
     _append_message(engine, session_id=sid, user_id=user.user_id, role="user", content=message)
+
+    # Code-level confidentiality guardrail: never invoke the LLM for source-code/prompt extraction requests.
+    if is_confidential_request(message):
+        _append_message(
+            engine,
+            session_id=sid,
+            user_id=user.user_id,
+            role="assistant",
+            content=CONFIDENTIAL_REFUSAL_MESSAGE,
+            tool_calls=[],
+            input_tokens=0,
+            output_tokens=0,
+            model=llm_provider.model_name,
+        )
+        yield _sse_event("token", {"text": CONFIDENTIAL_REFUSAL_MESSAGE})
+        yield _sse_event(
+            "done",
+            {
+                "sessionId": sid,
+                "model": llm_provider.model_name,
+                "toolCalls": 0,
+                "inputTokens": 0,
+                "outputTokens": 0,
+                "estimatedCostUsd": 0.0,
+            },
+        )
+        return
+
     llm_messages.append({"role": "user", "content": message})
 
     system_prompt = build_genie_system_prompt(user)
@@ -291,6 +325,9 @@ async def run_genie_chat_stream(
             "I reached my tool-call step limit while working on your request. "
             "Please check your cart or rephrase what you'd like me to do next."
         )
+
+    # Defense-in-depth: redact accidental prompt, internal logic, secret, or backend code leaks.
+    final_text = sanitize_assistant_output(final_text)
 
     _append_message(
         engine,
